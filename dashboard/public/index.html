@@ -172,7 +172,7 @@ footer a{color:var(--ink)}
     <p class="strap">Credit card fraud detection and risk analysis</p>
   </header>
 
-  <p class="note"><b>About the data.</b> The transactions are generated, and fraud is made to look very different from normal activity. Near-perfect scores here show an easy dataset, not real-world performance.</p>
+  <p class="note"><b>About the data.</b> The transactions are generated. Most fraud is made to look different from normal activity, and some of it is deliberately subtle. Scores here are still likely better than real-world fraud detection would give.</p>
 
   <section class="ledger" id="kpis" aria-label="Headline numbers"></section>
 
@@ -342,24 +342,12 @@ function renderKpis(d) {
   $("#kpis").innerHTML = k.map(([l, v, n]) => `<div class="stat"><div class="label">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
 }
 
-/* first run of hours with a value above zero, allowing for wrap past midnight */
-function hourRun(arr) {
-  const starts = [];
-  for (let h = 0; h < 24; h++) if (arr[h] > 0 && !(arr[(h + 23) % 24] > 0)) starts.push(h);
-  if (starts.length !== 1) return null;
-  let e = starts[0];
-  while (arr[(e + 1) % 24] > 0) e = (e + 1) % 24;
-  return [starts[0], e];
-}
-
 function renderCharts(d) {
   // Fig 1: hour
   const share = (arr) => { const t = arr.reduce((a, b) => a + b, 0) || 1; return arr.map((v) => (v / t) * 100); };
   const hn = share(d.hour.normal), hf = share(d.hour.fraud);
-  const fr = hourRun(d.hour.fraud), nr = hourRun(d.hour.normal);
-  $("#t1").textContent = fr && nr
-    ? `Fraud happens between ${hourName(fr[0])} and ${hourName((fr[1] + 1) % 24)}. Normal activity runs ${hourName(nr[0])} to ${hourName((nr[1] + 1) % 24)}.`
-    : "When fraud happens";
+  const night = (arr) => { const t = arr.reduce((x, y) => x + y, 0) || 1; return Math.round(([23, 0, 1, 2, 3, 4].reduce((x, h) => x + arr[h], 0) / t) * 100); };
+  $("#t1").textContent = `${night(d.hour.fraud)}% of fraud happens between 11 PM and 5 AM. For normal transactions it is ${night(d.hour.normal)}%.`;
   groupedBars($("#chHour"), hn.map((v, i) => ({ label: String(i), values: [v, hf[i]] })), ["var(--normal)", "var(--fraud)"],
     { yfmt: (v) => Math.round(v) + "%", tfmt: (v) => v.toFixed(1) + "% of group", names: ["Normal", "Fraud"], labelEvery: 3 });
 
@@ -368,7 +356,7 @@ function renderCharts(d) {
   const nMax = d.amount.normal_max, fMin = d.amount.fraud_min;
   $("#t2").textContent = fMin > nMax
     ? `No normal transaction went above ${rupeeK(nMax)}. No fraud was below ${rupeeK(fMin)}.`
-    : "How big the amounts are";
+    : `The typical fraud is ${rupeeK(d.amount.fraud_median)}. The typical normal transaction is ${rupeeK(d.amount.normal_median)}.`;
   groupedBars($("#chAmount"), d.amount.normal.map((v, i) => ({ label: rupee(e[i]), values: [v, d.amount.fraud[i]] })), ["var(--normal)", "var(--fraud)"],
     { names: ["Normal", "Fraud"], labelEvery: 4, tfmt: (v) => v + " transactions" });
 
@@ -381,21 +369,21 @@ function renderCharts(d) {
 
   // Fig 4: risk levels
   const r = d.risk, totalFraud = r.Low.fraud + r.Medium.fraud + r.High.fraud;
-  const medium = r.Medium.normal + r.Medium.fraud;
-  $("#t4").textContent = `${r.High.fraud} of ${totalFraud} frauds were rated High. ${medium === 0 ? "Nothing landed in Medium." : medium + " landed in Medium."}`;
+  $("#t4").textContent = `${r.High.fraud} of ${totalFraud} frauds were rated High, ${r.Medium.fraud} Medium and ${r.Low.fraud} Low.`;
   stacked($("#chRisk"), r);
 
   // Table 1
   const cols = ["Precision", "Recall", "F1", "ROC-AUC", "PR-AUC"];
   const rows = Object.entries(d.metrics);
   const same = rows.every(([, v]) => cols.every((c) => v[c] === rows[0][1][c]));
-  $("#t5").textContent = same ? `All ${rows.length} models score ${rows[0][1].F1.toFixed(3)}. This test cannot tell them apart.` : "Model comparison";
+  const best = rows.reduce((a, b) => (b[1].F1 > a[1].F1 ? b : a));
+  $("#t5").textContent = same ? `All ${rows.length} models score ${rows[0][1].F1.toFixed(3)}. This test cannot tell them apart.` : `${best[0]} scores highest, with an F1 of ${best[1].F1.toFixed(3)}.`;
   $("#metrics").innerHTML = `<tr><th>Model</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>` +
     rows.map(([n, v]) => `<tr><td>${n}${n === CFG.model ? '<span class="srv">serving</span>' : ""}</td>${cols.map((c) => `<td>${v[c].toFixed(3)}</td>`).join("")}</tr>`).join("");
 
   // Fig 5: confusion matrix
   const c = d.confusion;
-  $("#t6").textContent = `${fmt.format(c.tn)} normal passed, ${c.tp} frauds caught, ${c.fp + c.fn} mistakes.`;
+  $("#t6").textContent = `${c.tp} frauds caught, ${c.fn} missed and ${c.fp} false alarms.`;
   $("#cmSub").textContent = `${CFG.model} on ${fmt.format(d.dataset.test_rows)} test transactions.`;
   $("#cm").innerHTML = `<div class="h"></div><div class="h">Predicted normal</div><div class="h">Predicted fraud</div>
     <div class="h rowh">Actual normal</div><div class="v">${fmt.format(c.tn)}<small>correct</small></div><div class="v err-cell ${c.fp ? "has" : ""}">${c.fp}<small>false alarms</small></div>
