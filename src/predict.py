@@ -1,3 +1,5 @@
+import argparse
+
 import joblib
 import pandas as pd
 
@@ -65,7 +67,36 @@ EXAMPLES = {
 }
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Score one transaction. Run without arguments to see three examples.")
+    parser.add_argument("--amount", type=float, help="transaction amount in rupees")
+    parser.add_argument("--avg-spending", type=float, help="amount the card usually spends")
+    parser.add_argument("--hour", type=int, choices=range(24), metavar="0-23", help="hour of the day")
+    parser.add_argument("--txn-count", type=int, default=1, help="transactions by the card in the last hour")
+    parser.add_argument("--new-location", action="store_true", help="the transaction is from a new location")
+    parser.add_argument("--type", dest="txn_type", choices=["online", "pos", "atm"], default="online")
+    args = parser.parse_args(argv)
+    given = [args.amount, args.avg_spending, args.hour]
+    if any(v is not None for v in given) and any(v is None for v in given):
+        parser.error("--amount, --avg-spending and --hour must be given together")
+    if args.amount is not None and (args.amount <= 0 or args.avg_spending <= 0):
+        parser.error("--amount and --avg-spending must be above 0")
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
     model, scaler = load_model(), load_scaler()
-    for name, txn in EXAMPLES.items():
-        print(f"{name}: {predict_transaction(txn, model, scaler)}")
+    if args.amount is None:
+        for name, txn in EXAMPLES.items():
+            print(f"{name}: {predict_transaction(txn, model, scaler)}")
+        return
+    txn = {"amount": args.amount, "hour": args.hour, "txn_count_1h": args.txn_count,
+           "avg_spending": args.avg_spending, "new_location": int(args.new_location),
+           "txn_type": args.txn_type}
+    print(predict_transaction(txn, model, scaler))
+
+
+if __name__ == "__main__":
+    main()
