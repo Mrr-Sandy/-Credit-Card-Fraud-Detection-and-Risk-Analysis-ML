@@ -1,0 +1,108 @@
+import json
+import shutil
+import subprocess
+
+import pandas as pd
+import pytest
+
+from features import build_features
+from predict import (HIGH_LIMIT, LOW_LIMIT, load_model, load_scaler,
+                     parse_args, predict_transaction, risk_level)
+
+USUAL = {"amount": 450, "hour": 14, "txn_count_1h": 1, "avg_spending": 700,
+         "new_location": 0, "txn_type": "pos"}
+NIGHT_BURST = {"amount": 35000, "hour": 2, "txn_count_1h": 6, "avg_spending": 600,
+               "new_location": 1, "txn_type": "online"}
+
+
+# ---- data ----
+def test_dataset_shape_and_fraud_share():
+    df = pd.read_csv("data/transactions.csv")
+    assert df.shape == (5000, 7)
+    assert df["is_fraud"].mean() == pytest.approx(0.05)
+    assert df.isnull().sum().sum() == 0
+
+
+def test_train_is_balanced_and_test_is_not():
+    train, test = pd.read_csv("data/train.csv"), pd.read_csv("data/test.csv")
+    assert train["is_fraud"].mean() == pytest.approx(0.5)
+    assert test["is_fraud"].mean() == pytest.approx(0.05)
+
+
+def test_test_set_keeps_original_fraud_count():
+    # oversampling must only touch train, so test must keep its original fraud count
+    assert pd.read_csv("data/test.csv")["is_fraud"].sum() == 50
+
+
+# ---- features ----
+def test_build_features_values():
+    out = build_features(pd.DataFrame([{**NIGHT_BURST}]))
+    assert out.loc[0, "amount_ratio"] == pytest.approx(58.333)
+    assert out.loc[0, "is_night"] == 1
+    assert out.loc[0, "type_online"] == 1
+
+
+@pytest.mark.parametrize("hour,expected", [(22, 0), (23, 1), (0, 1), (4, 1), (5, 0), (14, 0)])
+def test_is_night_boundaries(hour, expected):
+    row = {**USUAL, "hour": hour}
+    assert build_features(pd.DataFrame([row])).loc[0, "is_night"] == expected
+
+
+# ---- risk levels ----
+@pytest.mark.parametrize("p,level", [
+    (0.0, "Low"), (LOW_LIMIT - 0.001, "Low"), (LOW_LIMIT, "Medium"),
+    (HIGH_LIMIT - 0.001, "Medium"), (HIGH_LIMIT, "High"), (1.0, "High"),
+])
+def test_risk_level_boundaries(p, level):
+    assert risk_level(p) == level
+
+
+# ---- prediction ----
+def test_predict_transaction_output():
+    out = predict_transaction(USUAL)
+    assert set(out) == {"fraud_probability", "risk_level"}
+    assert 0 <= out["fraud_probability"] <= 1
+
+
+def test_usual_is_low_and_night_burst_is_high():
+    assert predict_transaction(USUAL)["risk_level"] == "Low"
+    assert predict_transaction(NIGHT_BURST)["risk_level"] == "High"
+
+
+def test_probability_goes_up_with_riskier_inputs():
+    model, scaler = load_model(), load_scaler()
+    low = predict_transaction(USUAL, model, scaler)["fraud_probability"]
+    high = predict_transaction(NIGHT_BURST, model, scaler)["fraud_probability"]
+    assert high > low
+
+
+# ---- command line ----
+def test_cli_requires_amount_avg_and_hour_together():
+    with pytest.raises(SystemExit):
+        parse_args(["--amount", "500"])
+
+
+def test_cli_rejects_bad_hour():
+    with pytest.raises(SystemExit):
+        parse_args(["--amount", "500", "--avg-spending", "400", "--hour", "30"])
+
+
+def test_cli_parses_a_full_transaction():
+    args = parse_args(["--amount", "500", "--avg-spending", "400", "--hour", "3",
+                       "--txn-count", "5", "--new-location", "--type", "atm"])
+    assert (args.amount, args.hour, args.txn_count, args.new_location, args.txn_type) == (500, 3, 5, True, "atm")
+
+
+# ---- the web dashboard must give the same answers as the Python model ----
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_dashboard_api_matches_python_model():
+    raw = pd.read_csv("data/transactions.csv").drop(columns="is_fraud").sample(150, random_state=3)
+    rows = raw.to_dict("records")
+    js = ("const L=require('./dashboard/api/_lib.js');"
+          "const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+          "console.log(JSON.stringify(rows.map(r=>L.fraudProbability(r))));")
+    out = subprocess.run(["node", "-e", js], input=json.dumps(rows), capture_output=True, text=True, check=True)
+    js_probs = json.loads(out.stdout)
+    model, scaler = load_model(), load_scaler()
+    py_probs = [predict_transaction(r, model, scaler)["fraud_probability"] for r in rows]
+    assert max(abs(a - b) for a, b in zip(js_probs, py_probs)) < 0.001
