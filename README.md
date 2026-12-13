@@ -167,6 +167,7 @@ The starting point is the model's average over its training data, which is close
 - `dashboard/api/predict.js` runs the Random Forest in JavaScript (trees exported to `dashboard/api/_model.json`).
 - `dashboard/api/pay.js` and `verify.js` add a step-up check before a payment goes through (logic in `_otp.js`).
 - `dashboard/api/alert.js` writes the fraud alert SMS for Medium and High risk payments (logic in `_alert.js`).
+- The page is plain HTML, CSS and JavaScript. Animations use GSAP 3.13 (`dashboard/public/vendor/`, served from the site, no CDN) and switch off when the viewer's system asks for reduced motion.
 - Environment variables (all optional): `LOW_LIMIT` (default 0.30), `HIGH_LIMIT` (0.70), `MAX_AMOUNT` (1000000), `MODEL_NAME`, `APP_ENV`, `OTP_SECRET` (key that signs the OTP state; without it a per-deployment fallback is used).
 
 ### What happens when you press Pay
