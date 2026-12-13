@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from features import build_features
+from compare_models import METRICS, count_wins
 from predict import (HIGH_LIMIT, LOW_LIMIT, load_model, load_scaler,
                      parse_args, predict_transaction, risk_level)
 
@@ -106,3 +107,20 @@ def test_dashboard_api_matches_python_model():
     model, scaler = load_model(), load_scaler()
     py_probs = [predict_transaction(r, model, scaler)["fraud_probability"] for r in rows]
     assert max(abs(a - b) for a, b in zip(js_probs, py_probs)) < 0.001
+
+
+# ---- model comparison ----
+def test_count_wins_gives_every_tied_model_the_win():
+    table = pd.DataFrame(
+        {m: [0.9, 0.9, 0.5] for m in METRICS}, index=["A", "B", "C"])
+    table.loc["A", "F1"] = 0.95
+    wins = count_wins(table)
+    assert "F1" in wins["A"] and "F1" not in wins["B"]
+    assert "Recall" in wins["A"] and "Recall" in wins["B"]  # tie
+    assert wins["C"] == []
+
+
+def test_every_metric_has_a_winner():
+    table = pd.DataFrame({m: [0.4, 0.8] for m in METRICS}, index=["A", "B"])
+    wins = count_wins(table)
+    assert sum(len(w) for w in wins.values()) == len(METRICS)
