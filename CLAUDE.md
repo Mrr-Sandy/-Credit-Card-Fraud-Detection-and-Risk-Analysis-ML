@@ -15,6 +15,7 @@ python src/eda.py && python src/eda_extra.py
 python src/preprocess.py      # data/train.csv, data/test.csv, models/scaler_values.csv
 python src/train.py           # models/*.joblib
 python src/evaluate.py        # reports/model_comparison.csv and plots
+python src/compare_models.py  # per-model figures and the majority-of-metrics conclusion
 python src/risk_report.py
 python src/predict.py         # three examples, or pass --amount --avg-spending --hour ...
 python -m pytest
@@ -22,6 +23,7 @@ python -m pytest
 
 - After retraining, run `python src/export_dashboard.py` to refresh `dashboard/api/_model.json` and `dashboard/public/data.json`, then update the numbers in `README.md`.
 - Keep `src/predict.py` and `dashboard/api/_lib.js` in step: `tests/test_pipeline.py` checks that both give the same probabilities.
+- The saved `.joblib` models only load with the scikit-learn version that saved them (1.9.1). If loading fails with a `Tree.__cinit__` error, install that version instead of retraining.
 - The train set is oversampled (50% fraud). The test set must stay at 5% fraud.
 
 ## Dashboard

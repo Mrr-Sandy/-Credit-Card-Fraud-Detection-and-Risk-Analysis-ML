@@ -49,6 +49,7 @@ Some fraud is subtle and some genuine transactions look unusual, so the groups o
 - [x] Preprocessing (`src/preprocess.py`): stratified split, scaling, oversampling of fraud in train
 - [x] Model training (`src/train.py`): Logistic Regression, Decision Tree, Random Forest saved in `models/`
 - [x] Evaluation (`src/evaluate.py`): metrics table, confusion matrices, ROC and PR curves
+- [x] Per-algorithm figures and a majority-of-metrics comparison (`src/compare_models.py`)
 - [x] Prediction script with command line options and risk levels (`src/predict.py`, `src/risk_report.py`)
 - [x] Harder, overlapping synthetic data so the models can be told apart
 - [x] Tests (`tests/`): data, features, risk levels, prediction, command line, dashboard parity
@@ -62,6 +63,7 @@ python src/eda.py
 python src/preprocess.py
 python src/train.py
 python src/evaluate.py
+python src/compare_models.py
 python src/risk_report.py
 python src/predict.py
 python -m pytest
@@ -160,6 +162,20 @@ Risk levels on the same test set (`reports/risk_summary.csv`):
 | High | 59 | 45 |
 
 Plots are in `reports/figures/`: `confusion_matrices.png`, `roc_curves.png`, `pr_curves.png`, `risk_levels.png`. The comparison table is also saved in `reports/model_comparison.csv`.
+
+## Choosing a model
+
+`src/compare_models.py` makes one figure per algorithm (scores, confusion matrix, ROC and PR curves) and then counts which model wins the most of 7 metrics (precision, recall, F1, ROC-AUC, PR-AUC, MCC, balanced accuracy):
+
+| Model | Metrics won | Mean rank | F1 | F1 range (95%) |
+|---|---|---|---|---|
+| Random Forest | 7 of 7 | 1.00 | 0.860 | 0.781 to 0.923 |
+| Decision Tree | 1 of 7 | 1.86 | 0.838 | 0.753 to 0.905 |
+| Logistic Regression | 0 of 7 | 3.00 | 0.780 | 0.695 to 0.853 |
+
+By majority, **Random Forest** leads. The F1 ranges overlap, though, and the test set has only 50 fraud cases, so the lead is a hint and not proof. The final choice is left to the user: this step does not change the model that `predict.py` and the dashboard use.
+
+Figures: `reports/figures/model_logistic_regression.png`, `model_decision_tree.png`, `model_random_forest.png` and `model_scoreboard.png`. Tables and the written conclusion: `reports/model_scores.csv`, `reports/model_ranking.csv`, `reports/model_conclusion.md`.
 
 ## Author
 
