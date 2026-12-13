@@ -190,6 +190,8 @@ For a Medium or High risk payment the analyst can press **Send alert**. The demo
 > Fraud alert: a payment of Rs 35,000 on your card at 2:00 AM may be risky. It looks unusual because the amount is 58.3× your usual spending and it was made late at night. If this was you, ignore this message. If not, reply NO to block your card.
 
 The reasons are the two parts with the biggest SHAP push towards fraud, so the message says why the model flagged this payment. The card holder can reply "It was me" or "No, block card", and the result shows under the form. Low risk payments get no alert.
+
+The bank on the phone is "Bharat Demo Bank", a made-up bank with its own logo, so the demo does not copy any real bank. Each new message plays a short three-note chime made in the browser with the Web Audio API (no sound file).
 - After retraining, run `python src/export_dashboard.py` to refresh the exported model and numbers.
 
 ## Results

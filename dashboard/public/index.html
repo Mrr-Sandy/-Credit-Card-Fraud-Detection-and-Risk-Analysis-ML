@@ -234,7 +234,7 @@ footer a{color:var(--ink)}
 .sb-icons{display:flex;gap:5px;align-items:center}
 .sb-icons svg{fill:currentColor}
 .msg-head{display:grid;justify-items:center;gap:2px;padding:6px 0 10px;border-bottom:1px solid color-mix(in srgb,var(--scr-ink) 10%,transparent)}
-.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--display);color:#fff;background:linear-gradient(160deg,#5a7a92,#344c5f)}
+.avatar{width:44px;height:44px;display:grid}.avatar .bank-logo{width:100%;height:100%;filter:drop-shadow(0 3px 6px rgba(13,37,71,.3))}
 .msg-head b{font-size:13px;font-weight:600}
 .msg-head span{font-size:11px;color:var(--scr-mute)}
 .thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:12px 12px 8px;scrollbar-width:none}
@@ -262,7 +262,7 @@ footer a{color:var(--ink)}
   box-shadow:0 10px 30px -8px rgba(0,0,0,.35);transform:translateY(-140%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.25,1.15),opacity .3s}
 .notif.show{transform:none;opacity:1}
 .n-top{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--scr-mute)}
-.n-top i{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#344c5f}
+.n-top .bank-logo{width:18px;height:18px;flex:none}
 .n-top b{color:var(--scr-ink);font-weight:600;font-size:12px}
 .n-top span{margin-left:auto}
 .notif p{margin:4px 0 0;font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -272,6 +272,15 @@ footer a{color:var(--ink)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="bdbBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4f8c"/><stop offset="1" stop-color="#0d2547"/></linearGradient>
+  <linearGradient id="bdbGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d27a"/><stop offset="1" stop-color="#c9922e"/></linearGradient>
+  <symbol id="bdbLogo" viewBox="0 0 40 40">
+    <rect width="40" height="40" rx="11" fill="url(#bdbBg)"/>
+    <circle cx="20" cy="20" r="14.5" fill="none" stroke="url(#bdbGold)" stroke-width="1.4"/>
+    <text x="20" y="25.4" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="14.5" letter-spacing="-.6" fill="url(#bdbGold)">BD</text>
+  </symbol></defs></svg>
+
 <div class="wrap">
   <header class="mast">
     <p class="mark">
@@ -344,8 +353,8 @@ footer a{color:var(--ink)}
           <div class="island" aria-hidden="true"></div>
           <div class="statusbar" aria-hidden="true"><span id="clock">9:41</span>
             <span class="sb-icons"><svg viewBox="0 0 18 12" width="17" height="11"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" width="15" height="11"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.5 7a6.4 6.4 0 0 1 9 0l-1.4 1.4a4.4 4.4 0 0 0-6.2 0zM1 4.4a10 10 0 0 1 14 0L13.6 5.8a8 8 0 0 0-11.2 0z"/></svg><svg viewBox="0 0 27 12" width="25" height="11"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".5"/></svg></span></div>
-          <div class="notif" id="notif" aria-hidden="true"><div class="n-top"><i>₹</i><b>Your Bank</b><span>now</span></div><p id="notifText"></p></div>
-          <div class="msg-head"><div class="avatar" aria-hidden="true">YB</div><b>Your Bank</b><span>Text message</span></div>
+          <div class="notif" id="notif" aria-hidden="true"><div class="n-top"><svg class="bank-logo" viewBox="0 0 40 40" aria-hidden="true"><use href="#bdbLogo"/></svg><b>Bharat Demo Bank</b><span>now</span></div><p id="notifText"></p></div>
+          <div class="msg-head"><div class="avatar"><svg class="bank-logo" viewBox="0 0 40 40" aria-hidden="true"><use href="#bdbLogo"/></svg></div><b>Bharat Demo Bank</b><span>Text message</span></div>
           <div class="thread" id="thread" aria-live="polite"><p class="empty" id="emptyMsg">No messages yet. Fraud alerts and OTPs from the bank arrive here.</p></div>
           <div class="phone-act" id="phoneAct"></div>
           <div class="homebar" aria-hidden="true"></div>
@@ -770,13 +779,35 @@ async function post(url, body) {
 }
 function setPay(cls, text) { const p = $("#payStatus"); p.className = "paystatus " + cls; p.textContent = text; }
 function nowTime() { return new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); }
+// Our own soft three-note chime, made with Web Audio (no sound file).
+// The audio context is started on the first click, since browsers block sound before that.
+let audio = null;
+addEventListener("pointerdown", () => {
+  if (!audio && window.AudioContext) audio = new AudioContext();
+  if (audio && audio.state === "suspended") audio.resume();
+}, { capture: true });
+function chime() {
+  if (!audio || audio.state !== "running") return;
+  const t0 = audio.currentTime + 0.02, out = audio.createGain();
+  out.gain.value = 0.22; out.connect(audio.destination);
+  [[1318.5, 0], [1567.98, 0.13], [2093, 0.26]].forEach(([f, at]) => {
+    [[1, 1], [2.76, 0.18], [5.4, 0.06]].forEach(([mul, vol]) => { // bell-like partials
+      const o = audio.createOscillator(), g = audio.createGain(), t = t0 + at;
+      o.type = "sine"; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (mul === 1 ? 0.9 : 0.35));
+      o.connect(g).connect(out); o.start(t); o.stop(t + 1);
+    });
+  });
+}
 let notifTimer = null;
 function notify(text) {
-  const n = $("#notif"); $("#notifText").textContent = text;
+  const n = $("#notif"); $("#notifText").textContent = text; chime();
   n.classList.remove("show"); void n.offsetWidth; n.classList.add("show");
   clearTimeout(notifTimer); notifTimer = setTimeout(() => n.classList.remove("show"), 3600);
 }
-function sms(text, cls = "", from = "Your Bank") {
+function sms(text, cls = "", from = "Bharat Demo Bank") {
   const e = $("#emptyMsg"); if (e) e.remove();
   const d = document.createElement("div"); d.className = "sms " + cls;
   const t = document.createElement("small"); t.textContent = from === "You" ? nowTime() : `${from}, ${nowTime()}`;
