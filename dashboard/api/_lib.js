@@ -76,21 +76,4 @@ function riskLevel(p, cfg) {
   return "High";
 }
 
-// Plain-language signals, the same patterns the data generator uses for fraud.
-function signals(txn) {
-  const f = buildFeatures(txn);
-  const out = [];
-  if (f.amount_ratio >= 5) out.push({ tone: "bad", text: `Amount is ${f.amount_ratio.toFixed(1)}× the card's usual spending` });
-  else if (f.amount_ratio >= 2) out.push({ tone: "warn", text: `Amount is ${f.amount_ratio.toFixed(1)}× the card's usual spending` });
-  else out.push({ tone: "ok", text: "Amount is in line with usual spending" });
-  if (f.is_night) out.push({ tone: "bad", text: "Late-night transaction (11 PM – 4 AM)" });
-  else out.push({ tone: "ok", text: "Made during normal hours" });
-  if (txn.txn_count_1h >= 4) out.push({ tone: "bad", text: `${txn.txn_count_1h} transactions within the last hour` });
-  else if (txn.txn_count_1h === 3) out.push({ tone: "warn", text: "3 transactions within the last hour" });
-  else out.push({ tone: "ok", text: "Normal transaction frequency" });
-  if (txn.new_location === 1) out.push({ tone: "bad", text: "Made from a new location" });
-  else out.push({ tone: "ok", text: "Usual location" });
-  return out;
-}
-
-module.exports = { settings, validate, fraudProbability, riskLevel, signals, buildFeatures, model };
+module.exports = { settings, validate, fraudProbability, riskLevel, buildFeatures, scaled, model };

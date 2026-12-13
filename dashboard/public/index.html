@@ -123,7 +123,7 @@ input[type=range]{width:100%;accent-color:var(--fraud);margin:4px 0 0}
 .step output{font-weight:600}
 .err{color:var(--fraud);font-size:13px;min-height:1em}
 
-.result{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:20px;background:var(--glass-strong);border:1px solid var(--edge-dim)}
+.result{align-self:start;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:20px;background:var(--glass-strong);border:1px solid var(--edge-dim)}
 .prob{font:700 clamp(56px,9vw,84px)/.9 var(--display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .prob small{font-size:.4em;letter-spacing:0;margin-left:2px}
 .level{font:600 18px/1.2 var(--display)}
@@ -135,10 +135,19 @@ input[type=range]{width:100%;accent-color:var(--fraud);margin:4px 0 0}
 .track .lo{background:var(--low);opacity:.55}.track .md{background:var(--med);opacity:.6}.track .hi{background:var(--high);opacity:.7}
 .marker{position:absolute;top:0;width:4px;height:20px;margin-left:-2px;border-radius:3px;background:var(--ink);transition:left .45s cubic-bezier(.2,.8,.2,1)}
 .tick{position:absolute;top:20px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
-.signals{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
-.signals li{display:flex;gap:9px;align-items:baseline}
-.signals .mk{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
-.signals .ok .mk{background:var(--low)} .signals .warn .mk{background:var(--med)} .signals .bad .mk{background:var(--high)}
+.why{display:grid;gap:9px;margin-top:20px;border-top:1px solid var(--faint);padding-top:18px}
+.why-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.why-h b{font:600 15px/1.2 var(--display)}
+.why-h span{font-size:11px;color:var(--muted)}
+.wrow{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:12.5px;line-height:1.25}
+.wrow .nm small{display:block;color:var(--muted);font-size:11px}
+.wbar{position:relative;height:8px}
+.wbar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--faint)}
+.wbar i{position:absolute;top:0;bottom:0;border-radius:99px}
+.wbar i.up{left:50%;background:var(--high)} .wbar i.down{right:50%;background:var(--low)}
+.wrow b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.wrow b.up{color:var(--high)} .wrow b.down{color:var(--low)}
+.why-foot{font-size:11.5px;color:var(--muted);margin:0}
 
 /* sections */
 .sec{margin-bottom:72px}
@@ -284,9 +293,9 @@ footer a{color:var(--ink)}
             <span class="marker" id="marker" style="left:0"></span>
             <span class="tick" style="left:0;transform:none">0%</span><span class="tick" id="tLow"></span><span class="tick" id="tHigh"></span><span class="tick" style="left:100%;transform:translateX(-100%)">100%</span>
           </div>
-          <ul class="signals" id="signals"></ul>
         </div>
       </div>
+      <div class="why" id="why" aria-label="Why this score"></div>
       <div class="payrow">
         <button type="button" class="pay" id="payBtn">Pay ₹450</button>
         <p class="payhelp">Low risk goes straight through. Medium risk needs an OTP. High risk asks you to confirm the payment first, then an OTP.</p>
@@ -643,12 +652,11 @@ async function predict() {
     if (mine === seq) $("#err").textContent = "The prediction service did not answer. Change a value to try again.";
   }
 }
-const TONE = { ok: "Normal: ", warn: "Watch: ", bad: "Alert: " };
 function showResult(r) {
   $("#marker").style.left = r.fraud_probability * 100 + "%";
   const b = $("#badge"); b.className = "level " + r.risk_level; b.textContent = r.risk_level + " risk";
   $("#probOut").innerHTML = `${(r.fraud_probability * 100).toFixed(1)}<small>%</small>`;
-  if (r.signals) $("#signals").innerHTML = r.signals.map((s) => `<li class="${s.tone}"><span class="mk" aria-hidden="true"></span><span><span class="sr">${TONE[s.tone]}</span>${s.text}</span></li>`).join("");
+  if (r.explanation) renderWhy(r.explanation, r.fraud_probability);
 }
 
 function bindForm() {
@@ -661,6 +669,21 @@ function bindForm() {
   document.querySelectorAll("#locSeg button").forEach((b) => b.onclick = () => { state.loc = Number(b.dataset.v); syncForm(); schedule(); });
   document.querySelectorAll("#typeSeg button").forEach((b) => b.onclick = () => { state.type = b.dataset.v; syncForm(); schedule(); });
   document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => { Object.assign(state, PRESETS[b.dataset.preset]); syncForm(); predict(); });
+}
+
+/* ---------- why this score (SHAP) ---------- */
+function renderWhy(e, p) {
+  const pts = (v) => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1);
+  const max = Math.max(...e.parts.map((x) => Math.abs(x.effect)), 0.01);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const rows = e.parts.map((x) => {
+    const dir = x.effect >= 0 ? "up" : "down", w = (Math.abs(x.effect) / max) * 50;
+    return `<div class="wrow"><span class="nm">${esc(x.label)}<small>${esc(x.value)}</small></span>
+      <span class="wbar" aria-hidden="true"><i class="${dir}" style="width:${w}%"></i></span>
+      <b class="${dir}" aria-label="${dir === "up" ? "raised" : "lowered"} by ${Math.abs(x.effect * 100).toFixed(1)} points">${pts(x.effect)}</b></div>`;
+  }).join("");
+  $("#why").innerHTML = `<div class="why-h"><b>Why this score</b><span>points of fraud chance</span></div>${rows}
+    <p class="why-foot">Starts from the model's average of ${(e.base * 100).toFixed(1)}%. Each part pushes it up or down, and together they make ${(p * 100).toFixed(1)}%. Worked out with SHAP from the model's own trees.</p>`;
 }
 
 /* ---------- pay with step-up check ---------- */

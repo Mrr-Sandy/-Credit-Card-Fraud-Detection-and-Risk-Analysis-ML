@@ -57,6 +57,37 @@ def predict_transaction(transaction, model=None, scaler=None):
     return {"fraud_probability": round(prob, 3), "risk_level": risk_level(prob)}
 
 
+# SHAP values add up, so related columns are summed into one plain-language part
+# (same groups as dashboard/api/_shap.js)
+GROUPS = {
+    "Amount vs usual spending": ["amount_ratio"],
+    "Amount": ["amount"],
+    "Card's usual spending": ["avg_spending"],
+    "Time of day": ["hour", "is_night"],
+    "Payments in the last hour": ["txn_count_1h"],
+    "Location": ["new_location"],
+    "Payment type": ["type_atm", "type_online", "type_pos"],
+}
+
+
+def explain_transaction(transaction, model=None, scaler=None):
+    # how much each part of the payment moved the fraud probability away from the model's average
+    import shap  # only needed here, so predicting works without it
+
+    model = model or load_model()
+    scaler = scaler if scaler is not None else load_scaler()
+    X = scale_input(prepare_input(transaction, model), scaler)
+    explainer = shap.TreeExplainer(model)
+    values = explainer.shap_values(X)
+    values = values[0, :, 1] if values.ndim == 3 else values[1][0]
+    by_name = dict(zip(model.feature_names_in_, values))
+    parts = {label: round(float(sum(by_name.get(c, 0.0) for c in cols)), 4) for label, cols in GROUPS.items()}
+    base = explainer.expected_value
+    base = float(base[1] if hasattr(base, "__len__") else base)
+    return {"base": round(base, 4),
+            "parts": dict(sorted(parts.items(), key=lambda kv: -abs(kv[1])))}
+
+
 EXAMPLES = {
     "usual daytime purchase": {"amount": 450, "hour": 14, "txn_count_1h": 1, "avg_spending": 700,
                                "new_location": 0, "txn_type": "pos"},
@@ -76,6 +107,7 @@ def parse_args(argv=None):
     parser.add_argument("--txn-count", type=int, default=1, help="transactions by the card in the last hour")
     parser.add_argument("--new-location", action="store_true", help="the transaction is from a new location")
     parser.add_argument("--type", dest="txn_type", choices=["online", "pos", "atm"], default="online")
+    parser.add_argument("--explain", action="store_true", help="also show what pushed the score up or down (SHAP)")
     args = parser.parse_args(argv)
     given = [args.amount, args.avg_spending, args.hour]
     if any(v is not None for v in given) and any(v is None for v in given):
@@ -91,11 +123,23 @@ def main(argv=None):
     if args.amount is None:
         for name, txn in EXAMPLES.items():
             print(f"{name}: {predict_transaction(txn, model, scaler)}")
+            if args.explain:
+                print_explanation(explain_transaction(txn, model, scaler))
         return
     txn = {"amount": args.amount, "hour": args.hour, "txn_count_1h": args.txn_count,
            "avg_spending": args.avg_spending, "new_location": int(args.new_location),
            "txn_type": args.txn_type}
     print(predict_transaction(txn, model, scaler))
+    if args.explain:
+        print_explanation(explain_transaction(txn, model, scaler))
+
+
+def print_explanation(exp):
+    print(f"  model's average {exp['base'] * 100:5.1f}%")
+    for label, effect in exp["parts"].items():
+        print(f"  {effect * 100:+6.1f} pts  {label}")
+    total = exp["base"] + sum(exp["parts"].values())
+    print(f"  = {total * 100:5.1f}%")
 
 
 if __name__ == "__main__":

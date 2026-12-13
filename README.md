@@ -50,6 +50,7 @@ Some fraud is subtle and some genuine transactions look unusual, so the groups o
 - [x] Model training (`src/train.py`): Logistic Regression, Decision Tree, Random Forest saved in `models/`
 - [x] Evaluation (`src/evaluate.py`): metrics table, confusion matrices, ROC and PR curves
 - [x] Per-algorithm figures and a majority-of-metrics comparison (`src/compare_models.py`)
+- [x] SHAP explanations: why a payment got its score (`src/explain.py`, `predict.py --explain`, dashboard)
 - [x] Prediction script with command line options and risk levels (`src/predict.py`, `src/risk_report.py`)
 - [x] Harder, overlapping synthetic data so the models can be told apart
 - [x] Tests (`tests/`): data, features, risk levels, prediction, command line, dashboard parity
@@ -65,6 +66,7 @@ python src/preprocess.py
 python src/train.py
 python src/evaluate.py
 python src/compare_models.py
+python src/explain.py
 python src/risk_report.py
 python src/predict.py
 python -m pytest
@@ -132,6 +134,29 @@ python src/predict.py --amount 35000 --avg-spending 600 --hour 2 --txn-count 6 -
 | 0.70 and above | High |
 
 The Random Forest model is used. `src/risk_report.py` counts the test transactions per risk level (`reports/risk_summary.csv`, `reports/figures/risk_levels.png`).
+
+## Why a payment got its score (SHAP)
+
+The Random Forest is 100 decision trees whose splits were learned from the data, not written by hand. SHAP (SHapley Additive exPlanations) splits one prediction into the part each input contributed, and the parts add up exactly to the probability:
+
+```bash
+python src/predict.py --amount 8000 --avg-spending 800 --hour 23 --new-location --type pos --explain
+# {'fraud_probability': 0.601, 'risk_level': 'Medium'}
+#   model's average  49.9%
+#    -19.4 pts  Payment type
+#    +15.0 pts  Amount vs usual spending
+#    +11.2 pts  Time of day
+#     +6.7 pts  Amount
+#     -2.3 pts  Payments in the last hour
+#     -1.0 pts  Card's usual spending
+#     +0.2 pts  Location
+#   =  60.1%
+```
+
+The starting point is the model's average over its training data, which is close to 50% because fraud was oversampled to half of the training rows.
+
+- `src/explain.py` saves a SHAP summary for the whole test set: `reports/figures/shap_summary.png` (synthetic) and `reports/kaggle/figures/shap_summary.png` (Kaggle), with the mean effect per feature in `shap_importance.csv`.
+- The dashboard computes the same explanation live in JavaScript (`dashboard/api/_shap.js`, the TreeSHAP algorithm). A test checks it against the `shap` library.
 
 ## Web dashboard
 

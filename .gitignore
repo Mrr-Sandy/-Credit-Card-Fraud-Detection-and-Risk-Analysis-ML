@@ -5,3 +5,6 @@ __pycache__/
 venv/
 .DS_Store
 .pytest_cache/
+
+# Kaggle dataset (150 MB, above the GitHub file limit)
+data/kaggle/

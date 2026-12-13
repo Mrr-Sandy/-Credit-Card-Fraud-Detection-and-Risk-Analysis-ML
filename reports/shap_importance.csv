@@ -1,0 +1,11 @@
+,mean_abs_shap
+amount_ratio,0.1985
+amount,0.1514
+is_night,0.0563
+type_pos,0.0315
+txn_count_1h,0.025
+hour,0.022
+new_location,0.0131
+avg_spending,0.0115
+type_online,0.0072
+type_atm,0.0013

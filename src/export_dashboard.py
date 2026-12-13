@@ -28,9 +28,13 @@ def export_model(model, scaler):
         trees.append({
             "f": np.where(leaf, -1, t.feature).tolist(),
             # internal node: split threshold, leaf: fraud probability
-            "t": [round(float(p if lf else th), 6) for p, th, lf in zip(prob, t.threshold, leaf)],
+            # thresholds keep full precision: rounding them sends values that sit close
+            # to a split down the wrong branch, and the JS model then disagrees with Python
+            "t": [round(float(p), 9) if lf else float(th) for p, th, lf in zip(prob, t.threshold, leaf)],
             "l": t.children_left.tolist(),
             "r": t.children_right.tolist(),
+            # weighted sample count per node, needed for the SHAP explanation
+            "c": [round(float(c), 3) for c in t.weighted_n_node_samples],
         })
     return {
         "features": list(model.feature_names_in_),

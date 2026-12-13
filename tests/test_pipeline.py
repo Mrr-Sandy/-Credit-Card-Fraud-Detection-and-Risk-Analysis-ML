@@ -7,8 +7,8 @@ import pytest
 
 from features import build_features
 from compare_models import METRICS, count_wins
-from predict import (HIGH_LIMIT, LOW_LIMIT, load_model, load_scaler,
-                     parse_args, predict_transaction, risk_level)
+from predict import (HIGH_LIMIT, LOW_LIMIT, explain_transaction, load_model, load_scaler,
+                     parse_args, predict_transaction, prepare_input, risk_level, scale_input)
 
 USUAL = {"amount": 450, "hour": 14, "txn_count_1h": 1, "avg_spending": 700,
          "new_location": 0, "txn_type": "pos"}
@@ -97,7 +97,8 @@ def test_cli_parses_a_full_transaction():
 # ---- the web dashboard must give the same answers as the Python model ----
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_dashboard_api_matches_python_model():
-    raw = pd.read_csv("data/transactions.csv").drop(columns="is_fraud").sample(150, random_state=3)
+    # every row, unrounded: a value close to a split must go down the same branch in both
+    raw = pd.read_csv("data/transactions.csv").drop(columns="is_fraud")
     rows = raw.to_dict("records")
     js = ("const L=require('./dashboard/api/_lib.js');"
           "const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));"
@@ -105,8 +106,35 @@ def test_dashboard_api_matches_python_model():
     out = subprocess.run(["node", "-e", js], input=json.dumps(rows), capture_output=True, text=True, check=True)
     js_probs = json.loads(out.stdout)
     model, scaler = load_model(), load_scaler()
-    py_probs = [predict_transaction(r, model, scaler)["fraud_probability"] for r in rows]
-    assert max(abs(a - b) for a, b in zip(js_probs, py_probs)) < 0.001
+    X = pd.concat([scale_input(prepare_input(r, model), scaler) for r in rows])
+    py_probs = model.predict_proba(X)[:, 1]
+    assert max(abs(a - b) for a, b in zip(js_probs, py_probs)) < 1e-6
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_dashboard_shap_matches_shap_library():
+    shap = pytest.importorskip("shap")
+    raw = pd.read_csv("data/transactions.csv").drop(columns="is_fraud").sample(80, random_state=11)
+    rows = raw.to_dict("records")
+    js = ("const L=require('./dashboard/api/_lib.js'),S=require('./dashboard/api/_shap.js');"
+          "const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+          "console.log(JSON.stringify({base:S.baseValue(),phi:rows.map(r=>S.shapValues(L.scaled(L.buildFeatures(r))))}));")
+    out = json.loads(subprocess.run(["node", "-e", js], input=json.dumps(rows), capture_output=True, text=True, check=True).stdout)
+    model, scaler = load_model(), load_scaler()
+    X = pd.concat([scale_input(prepare_input(r, model), scaler) for r in rows])
+    expected = shap.TreeExplainer(model).shap_values(X)[:, :, 1]
+    assert abs(out["base"] - shap.TreeExplainer(model).expected_value[1]) < 1e-9
+    assert max(abs(a - b) for row_a, row_b in zip(out["phi"], expected) for a, b in zip(row_a, row_b)) < 1e-6
+
+
+def test_explanation_adds_up_to_the_probability():
+    pytest.importorskip("shap")
+    txn = {"amount": 8000, "hour": 23, "txn_count_1h": 1, "avg_spending": 800, "new_location": 1, "txn_type": "pos"}
+    exp = explain_transaction(txn)
+    prob = predict_transaction(txn)["fraud_probability"]
+    assert abs(exp["base"] + sum(exp["parts"].values()) - prob) < 0.002
+    assert set(exp["parts"]) == {"Amount vs usual spending", "Amount", "Card's usual spending", "Time of day",
+                                 "Payments in the last hour", "Location", "Payment type"}
 
 
 # ---- model comparison ----
