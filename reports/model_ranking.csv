@@ -1,0 +1,4 @@
+,wins,mean_rank,f1_low,f1_high
+Logistic Regression,0,3.0,0.695,0.853
+Decision Tree,1,1.857,0.753,0.905
+Random Forest,7,1.0,0.781,0.923

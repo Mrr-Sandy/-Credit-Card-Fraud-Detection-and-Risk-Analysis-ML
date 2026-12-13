@@ -1,0 +1,4 @@
+,Precision,Recall,F1,ROC-AUC,PR-AUC,MCC,Balanced accuracy
+Logistic Regression,0.658,0.96,0.78,0.986,0.919,0.782,0.967
+Decision Tree,0.731,0.98,0.838,0.987,0.922,0.838,0.981
+Random Forest,0.766,0.98,0.86,0.997,0.944,0.859,0.982
