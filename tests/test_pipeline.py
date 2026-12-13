@@ -180,3 +180,23 @@ console.log(JSON.stringify({ low: low.status, med: med.status, right, seen, high
     assert out["seen"] == ["wrong_otp", "wrong_otp", "blocked"]
     assert out["high"] == "confirm_required" and out["no"] == "blocked" and out["yes"] == "otp_required"
     assert out["forged"] == "error"
+
+
+def test_dashboard_alert():
+    # Low risk sends nothing; High risk sends a bank-style message with the top reasons
+    js = r"""
+const h = require('./dashboard/api/alert.js');
+const call = (method, body) => { let out = {}; const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(b) { out.body = b; } }; h({ method, body }, res); return out; };
+console.log(JSON.stringify({
+  low: call('POST', { amount: 450, avg_spending: 700, hour: 14, txn_count_1h: 1, new_location: 0, txn_type: 'pos' }),
+  high: call('POST', { amount: 35000, avg_spending: 600, hour: 2, txn_count_1h: 6, new_location: 1, txn_type: 'online' }),
+  get: call('GET'),
+}));
+"""
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out["low"]["code"] == 200 and out["low"]["body"]["sent"] is False
+    high = out["high"]["body"]
+    assert high["sent"] is True and high["risk_level"] == "High"
+    assert "If this was you, ignore this message" in high["message"]
+    assert 1 <= len(high["reasons"]) <= 2
+    assert out["get"]["code"] == 405

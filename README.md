@@ -56,6 +56,7 @@ Some fraud is subtle and some genuine transactions look unusual, so the groups o
 - [x] Tests (`tests/`): data, features, risk levels, prediction, command line, dashboard parity
 - [x] Web dashboard (`dashboard/`)
 - [x] OTP step-up check for risky payments, with a demo phone on the dashboard
+- [x] Fraud alert button: the analyst sends the card holder a bank-style SMS that says why the payment looks risky
 
 Run order:
 
@@ -165,6 +166,7 @@ The starting point is the model's average over its training data, which is close
 - `dashboard/public/index.html` is the page, `dashboard/public/data.json` holds the numbers it shows.
 - `dashboard/api/predict.js` runs the Random Forest in JavaScript (trees exported to `dashboard/api/_model.json`).
 - `dashboard/api/pay.js` and `verify.js` add a step-up check before a payment goes through (logic in `_otp.js`).
+- `dashboard/api/alert.js` writes the fraud alert SMS for Medium and High risk payments (logic in `_alert.js`).
 - Environment variables (all optional): `LOW_LIMIT` (default 0.30), `HIGH_LIMIT` (0.70), `MAX_AMOUNT` (1000000), `MODEL_NAME`, `APP_ENV`, `OTP_SECRET` (key that signs the OTP state; without it a per-deployment fallback is used).
 
 ### What happens when you press Pay
@@ -180,6 +182,14 @@ The model does not block payments on its own. It decides how much checking a pay
 An OTP is valid for 2 minutes, and 3 wrong OTPs block the card. This keeps a genuine but unusual payment, such as a large late-night payment while travelling, from being refused outright: the card holder confirms it and it goes through.
 
 There is no database, so the OTP state travels in a token signed with HMAC-SHA256, and only a hash of the OTP is stored in it. The "phone" on the page is a demo: it shows the SMS a bank would send to the card holder. A real system would send it through an SMS provider and keep the state on the server, so a used or failed token cannot be replayed.
+
+### Sending a fraud alert
+
+For a Medium or High risk payment the analyst can press **Send alert**. The demo phone next to the form gets a message like a bank sends:
+
+> Fraud alert: a payment of Rs 35,000 on your card at 2:00 AM may be risky. It looks unusual because the amount is 58.3× your usual spending and it was made late at night. If this was you, ignore this message. If not, reply NO to block your card.
+
+The reasons are the two parts with the biggest SHAP push towards fraud, so the message says why the model flagged this payment. The card holder can reply "It was me" or "No, block card", and the result shows under the form. Low risk payments get no alert.
 - After retraining, run `python src/export_dashboard.py` to refresh the exported model and numbers.
 
 ## Results
