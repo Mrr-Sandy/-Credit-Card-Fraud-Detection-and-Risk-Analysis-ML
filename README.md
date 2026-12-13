@@ -54,6 +54,7 @@ Some fraud is subtle and some genuine transactions look unusual, so the groups o
 - [x] Harder, overlapping synthetic data so the models can be told apart
 - [x] Tests (`tests/`): data, features, risk levels, prediction, command line, dashboard parity
 - [x] Web dashboard (`dashboard/`)
+- [x] OTP step-up check for risky payments, with a demo phone on the dashboard
 
 Run order:
 
@@ -138,7 +139,22 @@ The Random Forest model is used. `src/risk_report.py` counts the test transactio
 
 - `dashboard/public/index.html` is the page, `dashboard/public/data.json` holds the numbers it shows.
 - `dashboard/api/predict.js` runs the Random Forest in JavaScript (trees exported to `dashboard/api/_model.json`).
-- Environment variables (all optional): `LOW_LIMIT` (default 0.30), `HIGH_LIMIT` (0.70), `MAX_AMOUNT` (1000000), `MODEL_NAME`, `APP_ENV`.
+- `dashboard/api/pay.js` and `verify.js` add a step-up check before a payment goes through (logic in `_otp.js`).
+- Environment variables (all optional): `LOW_LIMIT` (default 0.30), `HIGH_LIMIT` (0.70), `MAX_AMOUNT` (1000000), `MODEL_NAME`, `APP_ENV`, `OTP_SECRET` (key that signs the OTP state; without it a per-deployment fallback is used).
+
+### What happens when you press Pay
+
+The model does not block payments on its own. It decides how much checking a payment needs:
+
+| Risk level | What happens |
+|---|---|
+| Low (below 30%) | The payment goes through. |
+| Medium (30% to 70%) | A 6-digit OTP is sent. The payment goes through only if it matches. |
+| High (70% and above) | The card holder is asked "Was this you?" first. "No" blocks the card. "Yes" sends an OTP. |
+
+An OTP is valid for 2 minutes, and 3 wrong OTPs block the card. This keeps a genuine but unusual payment, such as a large late-night payment while travelling, from being refused outright: the card holder confirms it and it goes through.
+
+There is no database, so the OTP state travels in a token signed with HMAC-SHA256, and only a hash of the OTP is stored in it. The "phone" on the page is a demo: it shows the SMS a bank would send to the card holder. A real system would send it through an SMS provider and keep the state on the server, so a used or failed token cannot be replayed.
 - After retraining, run `python src/export_dashboard.py` to refresh the exported model and numbers.
 
 ## Results

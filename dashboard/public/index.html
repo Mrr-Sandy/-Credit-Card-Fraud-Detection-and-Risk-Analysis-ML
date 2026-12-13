@@ -18,7 +18,7 @@
   --normal:#3f8ba3; --fraud:#c46a12;
   --low:#2f8a6a; --med:#a87a12; --high:#c46a12;
   --m-lr:#5160c9; --m-dt:#9a4fae; --m-rf:#11857a;
-  --dot-normal:rgba(31,96,120,.30); --dot-fraud:rgba(196,106,18,.7);
+  --glow-a:rgba(196,106,18,.16); --glow-b:rgba(63,139,163,.22);
   --shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 18px 40px -22px rgba(15,42,61,.35);
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --sans:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -33,7 +33,7 @@
     --normal:#6fb3c8; --fraud:#f4a73b;
     --low:#6fc3a0; --med:#e9c46a; --high:#f4a73b;
     --m-lr:#9aa8ff; --m-dt:#d6a6e0; --m-rf:#5fd4c4;
-    --dot-normal:rgba(140,200,225,.28); --dot-fraud:rgba(244,167,59,.75);
+    --glow-a:rgba(244,167,59,.10); --glow-b:rgba(111,179,200,.12);
     --shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 24px 50px -28px rgba(0,0,0,.7);
     color-scheme:dark;
   }
@@ -46,7 +46,7 @@
   --normal:#6fb3c8; --fraud:#f4a73b;
   --low:#6fc3a0; --med:#e9c46a; --high:#f4a73b;
   --m-lr:#9aa8ff; --m-dt:#d6a6e0; --m-rf:#5fd4c4;
-  --dot-normal:rgba(140,200,225,.28); --dot-fraud:rgba(244,167,59,.75);
+  --glow-a:rgba(244,167,59,.10); --glow-b:rgba(111,179,200,.12);
   --shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 24px 50px -28px rgba(0,0,0,.7);
   color-scheme:dark;
 }
@@ -54,8 +54,10 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.55 var(--sans);
-  background:radial-gradient(120% 80% at 85% 0%,var(--bg2),var(--bg) 60%) fixed,var(--bg)}
-#field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  background:
+    radial-gradient(40vw 40vw at 88% 6%,var(--glow-a),transparent 70%) fixed,
+    radial-gradient(46vw 46vw at 4% 60%,var(--glow-b),transparent 70%) fixed,
+    radial-gradient(120% 80% at 85% 0%,var(--bg2),var(--bg) 60%) fixed,var(--bg)}
 .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 16px 48px}
 @media (min-width:760px){.wrap{padding:28px 32px 64px}}
 button,input{font:inherit;color:inherit}
@@ -85,12 +87,8 @@ button,input{font:inherit;color:inherit}
 .hero{display:grid;gap:22px;align-items:start;margin-bottom:72px}
 @media (min-width:980px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px}}
 .intro{padding-top:8px}
-.intro h1,.intro p,.legend-dots,.sec-head{text-shadow:0 0 14px var(--bg),0 0 28px var(--bg)}
 .intro h1{font:700 clamp(38px,6.2vw,68px)/.98 var(--display);letter-spacing:-.035em;margin:0 0 20px;max-width:12ch;text-wrap:balance}
 .intro p{color:var(--muted);max-width:44ch;margin:0 0 26px;font-size:17px}
-.legend-dots{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:30px}
-.legend-dots span{display:inline-flex;align-items:center;gap:7px}
-.legend-dots i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:440px}
 .fact{padding:14px 16px}
 .fact b{display:block;font:600 26px/1.1 var(--display);letter-spacing:-.02em}
@@ -197,11 +195,44 @@ svg.chart .gl{stroke:var(--faint);stroke-width:1}
 footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding-top:20px;border-top:1px solid var(--faint)}
 footer a{color:var(--ink)}
 
-@media (prefers-reduced-motion:reduce){.marker{transition:none}}
+/* pay + demo phone */
+.payrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--faint)}
+.pay{cursor:pointer;border:0;border-radius:14px;padding:12px 20px;font-weight:600;font-size:15px;background:var(--ink);color:var(--bg)}
+.pay:disabled{opacity:.6;cursor:progress}
+.payhelp{flex:1 1 220px;margin:0;font-size:13px;color:var(--muted)}
+.paystatus{flex-basis:100%;margin:0;font-size:14px;font-weight:600;min-height:1.2em}
+.paystatus.ok{color:var(--low)} .paystatus.bad{color:var(--high)} .paystatus.wait{color:var(--med)}
+.phone{position:fixed;z-index:20;right:24px;bottom:24px;width:340px;max-height:calc(100vh - 48px);display:flex;flex-direction:column;
+  border-radius:34px;padding:16px 16px 18px;background:var(--glass-strong);border:1px solid var(--edge);box-shadow:var(--shadow),0 30px 80px -30px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+.phone[hidden]{display:none}
+@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.phone-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 12px}
+.phone-top b{font:600 15px/1.2 var(--display)}
+.phone-top span{display:block;font-size:12px;color:var(--muted)}
+.phone-top button{cursor:pointer;width:32px;height:32px;border-radius:50%;border:1px solid var(--faint);background:transparent;font-size:18px;line-height:1}
+.thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 12px;min-height:120px}
+.sms{align-self:flex-start;max-width:88%;padding:10px 13px;border-radius:18px 18px 18px 6px;background:var(--faint);font-size:14px;line-height:1.45}
+.sms small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.sms.alert{background:color-mix(in srgb,var(--high) 22%,transparent)}
+.sms.good{background:color-mix(in srgb,var(--low) 24%,transparent)}
+.sms.me{align-self:flex-end;border-radius:18px 18px 6px 18px;background:var(--ink);color:var(--bg)}
+.phone-act{display:grid;gap:8px}
+.phone-act .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.phone-act button{cursor:pointer;border-radius:14px;padding:11px 12px;font-weight:600;font-size:14px;border:1px solid var(--faint);background:transparent}
+.phone-act button.primary{background:var(--ink);color:var(--bg);border-color:transparent}
+.phone-act button.danger{color:var(--high);border-color:color-mix(in srgb,var(--high) 50%,transparent)}
+.otp-in{width:100%;text-align:center;letter-spacing:.5em;font:600 24px/1 var(--display);padding:12px 8px 12px calc(8px + .5em);border-radius:14px;border:1px solid var(--faint);background:var(--glass)}
+.otp-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.phone-note{font-size:11px;color:var(--muted);margin:10px 4px 0;text-align:center}
+.big-state{text-align:center;font:700 22px/1.2 var(--display);padding:6px 0 2px}
+.big-state.ok{color:var(--low)} .big-state.bad{color:var(--high)}
+@media (max-width:520px){.phone{left:10px;right:10px;bottom:10px;width:auto;border-radius:28px;max-height:78vh}}
+
+@media (prefers-reduced-motion:reduce){.marker{transition:none}.phone{animation:none}}
 </style>
 </head>
 <body>
-<canvas id="field" aria-hidden="true"></canvas>
 <div class="wrap">
   <header class="mast">
     <p class="mark">
@@ -218,12 +249,7 @@ footer a{color:var(--ink)}
   <section class="hero">
     <div class="intro">
       <h1 id="headline">5,000 card payments. 250 were fraud.</h1>
-      <p id="lede">Three algorithms learned to tell them apart. The best one runs live here: change a payment and see how risky it looks.</p>
-      <div class="legend-dots" aria-hidden="true">
-        <span><i style="background:var(--normal)"></i>Normal payment</span>
-        <span><i style="background:var(--fraud)"></i>Fraud</span>
-        <span>Behind this page: time of day across, amount up</span>
-      </div>
+      <p id="lede">Three algorithms learned to tell them apart. The best one runs live here. Try a payment: if it looks risky, the bank asks for an OTP on the demo phone before letting it through.</p>
       <div class="facts" id="facts"></div>
       <p class="note">The transactions are generated for this project. Some fraud is made deliberately subtle, but real-world scores would likely be lower.</p>
     </div>
@@ -260,6 +286,11 @@ footer a{color:var(--ink)}
           </div>
           <ul class="signals" id="signals"></ul>
         </div>
+      </div>
+      <div class="payrow">
+        <button type="button" class="pay" id="payBtn">Pay ₹450</button>
+        <p class="payhelp">Low risk goes straight through. Medium risk needs an OTP. High risk asks you to confirm the payment first, then an OTP.</p>
+        <p class="paystatus" id="payStatus" role="status"></p>
       </div>
     </div>
   </section>
@@ -307,6 +338,13 @@ footer a{color:var(--ink)}
     </div>
   </section>
 
+  <aside class="phone" id="phone" hidden aria-label="Demo phone">
+    <div class="phone-top"><div><b>Card holder's phone</b><span>Messages from the bank</span></div><button type="button" id="phoneClose" aria-label="Close the demo phone">×</button></div>
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="phone-act" id="phoneAct"></div>
+    <p class="phone-note">Demo phone. A real bank sends these to the card holder's own phone.</p>
+  </aside>
+
   <footer>
     <span>Code and data: <a href="https://github.com/Mrr-Sandy/-Credit-Card-Fraud-Detection-and-Risk-Analysis-ML" target="_blank" rel="noopener">project repository</a>. Trained in Python, served in JavaScript.</span>
     <span id="thresholdNote"></span>
@@ -321,7 +359,6 @@ let CFG = { low: 0.3, high: 0.7, maxAmount: 1000000, model: "Random Forest", env
 let DATA = null;
 const MODEL_VAR = { "Logistic Regression": "--m-lr", "Decision Tree": "--m-dt", "Random Forest": "--m-rf" };
 const mcol = (n) => `var(${MODEL_VAR[n] || "--muted"})`;
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 /* ---------- theme ---------- */
 function isDark() {
@@ -331,58 +368,10 @@ function isDark() {
 function themeLabel() { $("#themeBtn").textContent = isDark() ? "Light theme" : "Dark theme"; }
 $("#themeBtn").addEventListener("click", () => {
   document.documentElement.dataset.theme = isDark() ? "light" : "dark";
-  themeLabel(); drawField(1);
+  themeLabel();
 });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { themeLabel(); drawField(1); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeLabel);
 themeLabel();
-
-/* ---------- background: the real transactions ---------- */
-const canvas = $("#field"), ctx = canvas.getContext("2d");
-let POINTS = [];
-function placePoints(pts) {
-  const la = pts.map((p) => Math.log10(p[1]));
-  const lo = Math.min(...la), hi = Math.max(...la);
-  let s = 12345;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  POINTS = pts.map((p, i) => ({ x: (p[0] + 0.1 + rnd() * 0.8) / 24, y: 1 - (la[i] - lo) / (hi - lo || 1), f: p[2] }));
-}
-function drawField(progress) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = innerWidth, h = innerHeight;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const padX = 24, padT = 90, padB = 40;
-  const cn = css("--dot-normal"), cf = css("--dot-fraud");
-  const r = w < 700 ? 1.6 : 2.1;
-  for (const p of POINTS) {
-    if (p.x > progress) continue;
-    const x = padX + p.x * (w - 2 * padX), y = padT + p.y * (h - padT - padB);
-    ctx.beginPath();
-    ctx.fillStyle = p.f ? cf : cn;
-    ctx.arc(x, y, p.f ? r * 1.5 : r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (progress < 1) {
-    const sx = padX + progress * (w - 2 * padX);
-    const g = ctx.createLinearGradient(sx - 120, 0, sx, 0);
-    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, cf);
-    ctx.globalAlpha = 0.18; ctx.fillStyle = g; ctx.fillRect(sx - 120, 0, 120, h); ctx.globalAlpha = 1;
-  }
-}
-function sweep() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drawField(1);
-  const t0 = performance.now(), dur = 1800;
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    drawField(k < 1 ? e : 1);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => drawField(1), 100); });
 
 /* ---------- svg helpers ---------- */
 function el(name, attrs = {}, parent, text) {
@@ -631,7 +620,7 @@ const state = { ...PRESETS.usual };
 
 function hourLabel(h) { return hourName(h) + (h >= 23 || h <= 4 ? ", late night" : ""); }
 function syncForm() {
-  $("#amount").value = state.amount; $("#avg").value = state.avg;
+  $("#amount").value = state.amount; $("#avg").value = state.avg; payLabel();
   $("#hour").value = state.hour; $("#hourOut").textContent = hourLabel(state.hour);
   $("#cOut").textContent = state.count;
   document.querySelectorAll("#locSeg button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === state.loc)));
@@ -659,12 +648,13 @@ function showResult(r) {
   $("#marker").style.left = r.fraud_probability * 100 + "%";
   const b = $("#badge"); b.className = "level " + r.risk_level; b.textContent = r.risk_level + " risk";
   $("#probOut").innerHTML = `${(r.fraud_probability * 100).toFixed(1)}<small>%</small>`;
-  $("#signals").innerHTML = r.signals.map((s) => `<li class="${s.tone}"><span class="mk" aria-hidden="true"></span><span><span class="sr">${TONE[s.tone]}</span>${s.text}</span></li>`).join("");
+  if (r.signals) $("#signals").innerHTML = r.signals.map((s) => `<li class="${s.tone}"><span class="mk" aria-hidden="true"></span><span><span class="sr">${TONE[s.tone]}</span>${s.text}</span></li>`).join("");
 }
 
 function bindForm() {
   const num = (id, key) => $(id).addEventListener("input", (e) => { state[key] = Number(e.target.value); schedule(); });
   num("#amount", "amount"); num("#avg", "avg");
+  $("#amount").addEventListener("input", payLabel);
   $("#hour").addEventListener("input", (e) => { state.hour = Number(e.target.value); $("#hourOut").textContent = hourLabel(state.hour); schedule(); });
   $("#cMinus").onclick = () => { state.count = Math.max(1, state.count - 1); $("#cOut").textContent = state.count; schedule(); };
   $("#cPlus").onclick = () => { state.count = Math.min(10, state.count + 1); $("#cOut").textContent = state.count; schedule(); };
@@ -672,6 +662,111 @@ function bindForm() {
   document.querySelectorAll("#typeSeg button").forEach((b) => b.onclick = () => { state.type = b.dataset.v; syncForm(); schedule(); });
   document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => { Object.assign(state, PRESETS[b.dataset.preset]); syncForm(); predict(); });
 }
+
+/* ---------- pay with step-up check ---------- */
+const rs = (n) => "₹" + fmt.format(Math.round(n));
+let flow = null, tick = null, lastFocus = null;
+function txnBody() { return { amount: state.amount, avg_spending: state.avg, hour: state.hour, txn_count_1h: state.count, new_location: state.loc, txn_type: state.type }; }
+function payLabel() { $("#payBtn").textContent = "Pay " + rs(state.amount || 0); }
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let out = {}; try { out = await r.json(); } catch (e) {}
+  return { ok: r.ok, out };
+}
+function setPay(cls, text) { const p = $("#payStatus"); p.className = "paystatus " + cls; p.textContent = text; }
+function nowTime() { return new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); }
+function sms(text, cls = "", from = "Bank") {
+  const d = document.createElement("div"); d.className = "sms " + cls;
+  const t = document.createElement("small"); t.textContent = `${from}, ${nowTime()}`;
+  d.append(t, document.createTextNode(text)); $("#thread").append(d); $("#thread").scrollTop = 1e6;
+}
+function act(html) { $("#phoneAct").innerHTML = html; const f = $("#phoneAct").querySelector("input,button"); if (f) f.focus(); }
+function openPhone() { lastFocus = document.activeElement; $("#thread").innerHTML = ""; $("#phone").hidden = false; }
+function closePhone() {
+  clearInterval(tick); $("#phone").hidden = true;
+  if (flow && flow.open) setPay("", "Payment cancelled.");
+  flow = null; if (lastFocus) lastFocus.focus();
+}
+$("#phoneClose").onclick = closePhone;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#phone").hidden) closePhone(); });
+
+function countdown(sec) {
+  clearInterval(tick);
+  const end = Date.now() + sec * 1000;
+  const draw = () => {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000)), el = $("#otpTime");
+    if (el) el.textContent = `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    if (!left) clearInterval(tick);
+  };
+  draw(); tick = setInterval(draw, 1000);
+}
+function otpForm(left) {
+  act(`<form id="otpForm" style="display:grid;gap:8px"><label class="sr" for="otpIn">One-time password</label>
+    <input class="otp-in" id="otpIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
+    <div class="otp-meta"><span id="otpLeft">${left} ${left === 1 ? "try" : "tries"} left</span><span id="otpTime"></span></div>
+    <button class="primary" type="submit">Verify OTP</button></form>`);
+  $("#otpForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const otp = $("#otpIn").value.trim();
+    sms(otp, "me", "You");
+    const { out } = await post("/api/verify", { token: flow.token, otp });
+    handle(out);
+  };
+}
+function done(cls, title) {
+  clearInterval(tick); flow.open = false;
+  act(`<div class="big-state ${cls}">${title}</div><button type="button" class="primary" id="doneBtn">Done</button>`);
+  $("#doneBtn").onclick = closePhone;
+}
+function handle(out) {
+  if (out.token) flow.token = out.token;
+  switch (out.status) {
+    case "confirm_required":
+      sms(`Fraud alert: someone is paying ${rs(flow.amount)} with your card. Was this you?`, "alert");
+      setPay("wait", "High risk: waiting for the card holder to confirm.");
+      act(`<div class="row"><button type="button" class="danger" id="noBtn">No, block card</button><button type="button" class="primary" id="yesBtn">Yes, it was me</button></div>`);
+      $("#yesBtn").onclick = async () => { sms("Yes, it was me", "me", "You"); handle((await post("/api/verify", { token: flow.token, answer: "yes" })).out); };
+      $("#noBtn").onclick = async () => { sms("No, it was not me", "me", "You"); handle((await post("/api/verify", { token: flow.token, answer: "no" })).out); };
+      break;
+    case "otp_required":
+      sms(out.sms);
+      setPay("wait", `${flow.level} risk: waiting for the OTP.`);
+      otpForm(out.left); countdown(out.expires_in);
+      break;
+    case "wrong_otp":
+      sms(`That OTP is wrong. ${out.left} ${out.left === 1 ? "try" : "tries"} left before the card is blocked.`, "alert");
+      $("#otpLeft").textContent = `${out.left} ${out.left === 1 ? "try" : "tries"} left`;
+      $("#otpIn").value = ""; $("#otpIn").focus();
+      break;
+    case "approved":
+      sms(`Payment of ${rs(flow.amount)} approved. Thank you.`, "good");
+      setPay("ok", `Payment approved after ${flow.level === "High" ? "confirmation and OTP" : "OTP"}.`);
+      done("ok", "Payment approved");
+      break;
+    case "blocked":
+      sms(`${out.reason} Call the bank to unblock it.`, "alert");
+      setPay("bad", "Payment stopped and card blocked.");
+      done("bad", "Card blocked");
+      break;
+    default:
+      sms(out.error || "Something went wrong. Start the payment again.", "alert");
+      setPay("bad", "Payment not completed. Start it again.");
+      done("bad", "Not completed");
+  }
+}
+$("#payBtn").onclick = async () => {
+  const btn = $("#payBtn"); btn.disabled = true; setPay("", "");
+  try {
+    const { ok, out } = await post("/api/pay", txnBody());
+    if (!ok) { setPay("bad", "Check the inputs: " + (out.details || [out.error]).join(". ") + "."); return; }
+    showResult(out);
+    if (out.status === "approved") { setPay("ok", `Payment approved straight away: ${out.risk_level.toLowerCase()} risk, so no OTP was needed.`); return; }
+    flow = { token: null, amount: state.amount, level: out.risk_level, open: true };
+    openPhone(); handle(out);
+  } catch (e) {
+    setPay("bad", "The payment service did not answer. Try again.");
+  } finally { btn.disabled = false; }
+};
 
 /* ---------- start ---------- */
 (async function init() {
@@ -681,7 +776,6 @@ function bindForm() {
   drawScale(); syncForm(); bindForm(); predict();
   try {
     DATA = await (await fetch("/data.json")).json();
-    if (DATA.points) { placePoints(DATA.points); sweep(); }
     renderHero(DATA); renderCharts(DATA);
     if (DATA.comparison) renderComparison(DATA.comparison);
   } catch (e) {

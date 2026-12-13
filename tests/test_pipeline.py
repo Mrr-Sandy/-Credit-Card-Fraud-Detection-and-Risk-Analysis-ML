@@ -124,3 +124,31 @@ def test_every_metric_has_a_winner():
     table = pd.DataFrame({m: [0.4, 0.8] for m in METRICS}, index=["A", "B"])
     wins = count_wins(table)
     assert sum(len(w) for w in wins.values()) == len(METRICS)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_dashboard_otp_flow():
+    # Low passes, Medium needs an OTP, High needs a yes first; 3 wrong OTPs block the card
+    js = r"""
+const L = require('./dashboard/api/_lib.js'), O = require('./dashboard/api/_otp.js');
+const cfg = L.settings();
+const pay = (t) => { const { txn } = L.validate(t, cfg); const p = L.fraudProbability(txn); return O.start(txn, p, L.riskLevel(p, cfg)); };
+const low = pay({ amount: 450, avg_spending: 700, hour: 14, txn_count_1h: 1, new_location: 0, txn_type: 'pos' });
+const med = pay({ amount: 8000, avg_spending: 800, hour: 23, txn_count_1h: 1, new_location: 1, txn_type: 'pos' });
+const otp = med.sms.slice(0, 6);
+const wrong = otp === '000000' ? '111111' : '000000';
+const right = O.step({ token: med.token, otp }).out.status;
+let tk = med.token, seen = [];
+for (let i = 0; i < 3; i++) { const r = O.step({ token: tk, otp: wrong }).out; seen.push(r.status); tk = r.token; }
+const high = pay({ amount: 35000, avg_spending: 600, hour: 2, txn_count_1h: 6, new_location: 1, txn_type: 'online' });
+const no = O.step({ token: high.token, answer: 'no' }).out.status;
+const yes = O.step({ token: high.token, answer: 'yes' }).out.status;
+const forged = O.step({ token: med.token.slice(0, -3) + 'abc', otp }).out.status;
+console.log(JSON.stringify({ low: low.status, med: med.status, right, seen, high: high.status, no, yes, forged }));
+"""
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out["low"] == "approved"
+    assert out["med"] == "otp_required" and out["right"] == "approved"
+    assert out["seen"] == ["wrong_otp", "wrong_otp", "blocked"]
+    assert out["high"] == "confirm_required" and out["no"] == "blocked" and out["yes"] == "otp_required"
+    assert out["forged"] == "error"

@@ -2,8 +2,7 @@
 
 Writes:
   dashboard/api/_model.json    trees + scaler, used by the /api/predict function
-  dashboard/public/data.json   statistics, model comparison and a sample of
-                               transactions shown on the dashboard
+  dashboard/public/data.json   statistics and model comparison shown on the dashboard
 """
 import json
 
@@ -121,15 +120,6 @@ def build_comparison():
     return {"metrics": METRICS, "models": out, "leader": leader}
 
 
-def sample_points(n=1400, seed=7):
-    # a sample of transactions for the background picture: hour, amount, fraud flag
-    raw = pd.read_csv("data/transactions.csv")
-    fraud = raw[raw.is_fraud == 1]
-    normal = raw[raw.is_fraud == 0].sample(n - len(fraud), random_state=seed)
-    both = pd.concat([normal, fraud]).sample(frac=1, random_state=seed)
-    return [[int(h), round(float(a), 0), int(f)] for h, a, f in zip(both.hour, both.amount, both.is_fraud)]
-
-
 if __name__ == "__main__":
     model, scaler = load_model(), load_scaler()
     with open("dashboard/api/_model.json", "w") as f:
@@ -137,6 +127,5 @@ if __name__ == "__main__":
     with open("dashboard/public/data.json", "w") as f:
         stats = build_stats(model)
         stats["comparison"] = build_comparison()
-        stats["points"] = sample_points()
         json.dump(stats, f, separators=(",", ":"))
     print("wrote dashboard/api/_model.json and dashboard/public/data.json")
