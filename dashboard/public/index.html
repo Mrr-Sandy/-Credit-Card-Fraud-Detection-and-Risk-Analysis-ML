@@ -4,235 +4,311 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fraud Radar</title>
-<meta name="description" content="Credit card fraud detection and risk analysis, with a live risk checker.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23c8321e'/%3E%3C/svg%3E">
+<meta name="description" content="Credit card fraud detection and risk analysis: a live risk checker and a comparison of three algorithms.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230c1e2e'/%3E%3Ccircle cx='20' cy='12' r='4' fill='%23f4a73b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#f4f1ea; --ink:#1b1a17; --muted:#6a665c; --rule:#d8d3c6;
-  --fraud:#c0301c; --normal:#8a867a;
-  --low:#3c6a4d; --med:#a96d12; --high:#c0301c;
-  --serif:"Newsreader",Georgia,"Times New Roman",serif;
-  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --bg:#d6e3ea; --bg2:#eef3f6;
+  --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.72);
+  --edge:rgba(255,255,255,.85); --edge-dim:rgba(15,42,61,.10);
+  --ink:#0f2a3d; --muted:#4b6578; --faint:rgba(15,42,61,.14);
+  --normal:#3f8ba3; --fraud:#c46a12;
+  --low:#2f8a6a; --med:#a87a12; --high:#c46a12;
+  --m-lr:#5160c9; --m-dt:#9a4fae; --m-rf:#11857a;
+  --dot-normal:rgba(31,96,120,.30); --dot-fraud:rgba(196,106,18,.7);
+  --shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 18px 40px -22px rgba(15,42,61,.35);
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
+@media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --paper:#14130f; --ink:#ece8dd; --muted:#a09b8d; --rule:#2f2d26;
-    --fraud:#ff6b4e; --normal:#8f8b7f;
-    --low:#82b392; --med:#e3a64b; --high:#ff6b4e;
+    --bg:#0c1e2e; --bg2:#12304a;
+    --glass:rgba(200,228,250,.07); --glass-strong:rgba(200,228,250,.11);
+    --edge:rgba(220,240,255,.20); --edge-dim:rgba(220,240,255,.09);
+    --ink:#eaf2f7; --muted:#9db3c2; --faint:rgba(220,240,255,.12);
+    --normal:#6fb3c8; --fraud:#f4a73b;
+    --low:#6fc3a0; --med:#e9c46a; --high:#f4a73b;
+    --m-lr:#9aa8ff; --m-dt:#d6a6e0; --m-rf:#5fd4c4;
+    --dot-normal:rgba(140,200,225,.28); --dot-fraud:rgba(244,167,59,.75);
+    --shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 24px 50px -28px rgba(0,0,0,.7);
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#14130f; --ink:#ece8dd; --muted:#a09b8d; --rule:#2f2d26;
-  --fraud:#ff6b4e; --normal:#8f8b7f;
-  --low:#82b392; --med:#e3a64b; --high:#ff6b4e;
+  --bg:#0c1e2e; --bg2:#12304a;
+  --glass:rgba(200,228,250,.07); --glass-strong:rgba(200,228,250,.11);
+  --edge:rgba(220,240,255,.20); --edge-dim:rgba(220,240,255,.09);
+  --ink:#eaf2f7; --muted:#9db3c2; --faint:rgba(220,240,255,.12);
+  --normal:#6fb3c8; --fraud:#f4a73b;
+  --low:#6fc3a0; --med:#e9c46a; --high:#f4a73b;
+  --m-lr:#9aa8ff; --m-dt:#d6a6e0; --m-rf:#5fd4c4;
+  --dot-normal:rgba(140,200,225,.28); --dot-fraud:rgba(244,167,59,.75);
+  --shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 24px 50px -28px rgba(0,0,0,.7);
+  color-scheme:dark;
 }
+
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-.page{max-width:1120px;margin:0 auto;padding:0 20px 48px}
-h1,h2,h3,p{margin:0}
-button{font:inherit;color:inherit}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.55 var(--sans);
+  background:radial-gradient(120% 80% at 85% 0%,var(--bg2),var(--bg) 60%) fixed,var(--bg)}
+#field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 16px 48px}
+@media (min-width:760px){.wrap{padding:28px 32px 64px}}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fraud);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.label{font:500 11px/1.2 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+/* glass */
+.pane{position:relative;background:var(--glass);border:1px solid var(--edge-dim);border-radius:26px;
+  box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);padding:22px}
+.pane::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  border-top:1px solid var(--edge);mask:linear-gradient(#000,transparent 40%);-webkit-mask:linear-gradient(#000,transparent 40%)}
+@media (min-width:760px){.pane{padding:26px 28px}}
+.chip{border-radius:12px;background:var(--glass-strong);border:1px solid var(--edge-dim)}
 
 /* masthead */
-.mast{padding:22px 0 14px;border-bottom:2px solid var(--ink)}
-.mast-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.wordmark{font:500 30px/1 var(--serif);letter-spacing:-.015em;display:flex;align-items:center;gap:10px}
-.blip{width:11px;height:11px;border-radius:50%;background:var(--fraud);display:inline-block;transform:translateY(1px)}
-.meta{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;font:400 12px/1 var(--mono);color:var(--muted)}
-.meta b{color:var(--ink);font-weight:500}
-.textbtn{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.strap{margin-top:8px;color:var(--muted);font-size:14px}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+.mark{display:flex;align-items:center;gap:10px;font:700 20px/1 var(--display);letter-spacing:-.01em;margin:0}
+.mark svg{width:26px;height:26px}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.meta > *{padding:6px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--edge-dim);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.meta b{color:var(--ink);font-weight:600}
+.meta button{cursor:pointer}
 
-.note{margin:18px 0 0;padding:2px 0 2px 14px;border-left:3px solid var(--fraud);max-width:70ch;font-size:14px;color:var(--ink)}
-.note b{font-weight:600}
+/* hero */
+.hero{display:grid;gap:22px;align-items:start;margin-bottom:72px}
+@media (min-width:980px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px}}
+.intro{padding-top:8px}
+.intro h1,.intro p,.legend-dots,.sec-head{text-shadow:0 0 14px var(--bg),0 0 28px var(--bg)}
+.intro h1{font:700 clamp(38px,6.2vw,68px)/.98 var(--display);letter-spacing:-.035em;margin:0 0 20px;max-width:12ch;text-wrap:balance}
+.intro p{color:var(--muted);max-width:44ch;margin:0 0 26px;font-size:17px}
+.legend-dots{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:30px}
+.legend-dots span{display:inline-flex;align-items:center;gap:7px}
+.legend-dots i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:440px}
+.fact{padding:14px 16px}
+.fact b{display:block;font:600 26px/1.1 var(--display);letter-spacing:-.02em}
+.fact span{font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);max-width:52ch;margin:22px 0 0}
 
-/* headline numbers */
-.ledger{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:26px;border-bottom:1px solid var(--rule)}
-.stat{padding:2px 20px 22px;border-left:1px solid var(--rule)}
-.stat:first-child{padding-left:0;border-left:0}
-.stat .v{font:400 clamp(34px,4.4vw,52px)/1.05 var(--serif);letter-spacing:-.02em;margin-top:10px;font-feature-settings:"lnum","tnum"}
-.stat .n{margin-top:6px;font-size:13px;color:var(--muted)}
+/* checker */
+.checker h2{font:600 22px/1.2 var(--display);letter-spacing:-.015em;margin:0 0 6px}
+.checker .sub{font-size:14px;color:var(--muted);margin:0 0 18px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.presets button{cursor:pointer;padding:7px 13px;font-size:13px;border-radius:999px;background:transparent;border:1px solid var(--faint)}
+.presets button:hover{background:var(--glass-strong)}
+.cgrid{display:grid;gap:22px}
+@media (min-width:640px){.cgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.field{margin-bottom:16px}
+.lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+.lbl output{color:var(--ink);font-weight:500}
+.money{display:flex;align-items:center;gap:6px;padding:0 12px}
+.money span{color:var(--muted)}
+.money input{width:100%;border:0;background:transparent;padding:10px 0;font-size:16px;font-variant-numeric:tabular-nums}
+.money input:focus{outline:none}
+.money:focus-within{outline:2px solid var(--fraud);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--fraud);margin:4px 0 0}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;padding:3px;gap:3px}
+.seg button{flex:1;cursor:pointer;border:0;background:transparent;padding:7px 6px;border-radius:9px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.step{display:flex;align-items:center;justify-content:space-between;padding:3px}
+.step button{width:34px;height:32px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-size:18px}
+.step button:hover{background:var(--faint)}
+.step output{font-weight:600}
+.err{color:var(--fraud);font-size:13px;min-height:1em}
 
-/* desk: checker + verdict */
-.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--rule)}
-.slip{padding:30px 36px 34px 0}
-.verdict{padding:30px 0 34px 36px;border-left:1px solid var(--rule)}
-.desk h2,.figure h3{font:500 24px/1.2 var(--serif);letter-spacing:-.01em}
-.examples{margin-top:10px;font-size:13px;color:var(--muted)}
-.examples button{background:none;border:0;padding:0;margin-right:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.field{margin-top:22px}
-.field>label,.field>.label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.field .val{font:500 13px/1 var(--mono);color:var(--ink);text-transform:none;letter-spacing:0}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-.two>div{min-width:0}
-.money{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid var(--ink)}
-.money span{font:400 20px var(--mono);color:var(--muted)}
-.money input{flex:1;width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:500 24px/1.3 var(--mono);padding:2px 0;outline:none;font-variant-numeric:tabular-nums}
-.money:focus-within{box-shadow:0 1px 0 var(--ink)}
-.money input:focus-visible{outline:none}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
-input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
-input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-11px;background:var(--ink);border:0;border-radius:0}
-input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--ink);border:0;border-radius:0}
-.axis{display:flex;justify-content:space-between;font:400 10.5px var(--mono);color:var(--muted);margin-top:2px}
-.seg{display:inline-flex;border:1px solid var(--ink)}
-.seg button{border:0;background:transparent;padding:8px 16px;font:500 13px/1 var(--mono);cursor:pointer}
-.seg button+button{border-left:1px solid var(--ink)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.step{display:flex;align-items:center;gap:14px}
-.step button{width:36px;height:36px;border:1px solid var(--ink);background:transparent;font:500 18px/1 var(--mono);cursor:pointer}
-.step button:hover{background:var(--ink);color:var(--paper)}
-.step output{min-width:24px;text-align:center;font:500 24px/1 var(--mono)}
-.err{color:var(--high);font-size:13px;margin-top:14px;min-height:1em}
+.result{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:20px;background:var(--glass-strong);border:1px solid var(--edge-dim)}
+.prob{font:700 clamp(56px,9vw,84px)/.9 var(--display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.prob small{font-size:.4em;letter-spacing:0;margin-left:2px}
+.level{font:600 18px/1.2 var(--display)}
+.level.Low{color:var(--low)} .level.Medium{color:var(--med)} .level.High{color:var(--high)}
+.prob-cap{font-size:13px;color:var(--muted);margin-top:-6px}
+.scale{position:relative;height:34px}
+.track{position:absolute;left:0;right:0;top:6px;height:8px;border-radius:99px;overflow:hidden;display:flex}
+.track i{height:100%;display:block}
+.track .lo{background:var(--low);opacity:.55}.track .md{background:var(--med);opacity:.6}.track .hi{background:var(--high);opacity:.7}
+.marker{position:absolute;top:0;width:4px;height:20px;margin-left:-2px;border-radius:3px;background:var(--ink);transition:left .45s cubic-bezier(.2,.8,.2,1)}
+.tick{position:absolute;top:20px;font-size:11px;color:var(--muted);transform:translateX(-50%)}
+.signals{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
+.signals li{display:flex;gap:9px;align-items:baseline}
+.signals .mk{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
+.signals .ok .mk{background:var(--low)} .signals .warn .mk{background:var(--med)} .signals .bad .mk{background:var(--high)}
 
-.vword{font:400 clamp(46px,6.4vw,76px)/1 var(--serif);letter-spacing:-.025em;margin-top:14px;transition:color .3s}
-.vword.Low{color:var(--low)}.vword.Medium{color:var(--med)}.vword.High{color:var(--high)}
-.vprob{margin-top:10px;font:400 13px/1.2 var(--mono);color:var(--muted)}
-.vprob b{color:var(--ink);font-weight:500;font-size:15px}
-.scale{margin-top:28px;position:relative;padding-bottom:22px}
-.track{position:relative;display:flex;height:12px}
-.track i{display:block;height:100%}
-.track .lo{background:var(--low)}.track .md{background:var(--med)}.track .hi{background:var(--high)}
-.track i+i{border-left:2px solid var(--paper)}
-.marker{position:absolute;top:-8px;width:2px;height:28px;background:var(--ink);margin-left:-1px;transition:left .6s cubic-bezier(.2,.8,.2,1)}
-.marker::before{content:"";position:absolute;top:-5px;left:-4px;border:5px solid transparent;border-top:6px solid var(--ink);border-bottom:0}
-.tick{position:absolute;top:20px;transform:translateX(-50%);font:400 10.5px var(--mono);color:var(--muted)}
-.tick:first-of-type{transform:none}
-.signals{list-style:none;margin:6px 0 0;padding:0}
-.signals li{display:grid;grid-template-columns:18px 1fr;align-items:baseline;padding:11px 0;border-top:1px solid var(--rule);font-size:14px}
-.signals .mk{width:8px;height:8px;background:var(--muted);display:inline-block}
-.signals .warn .mk{background:var(--med)}.signals .bad .mk{background:var(--fraud)}
-.signals .bad{font-weight:500}
+/* sections */
+.sec{margin-bottom:72px}
+.sec-head{max-width:640px;margin-bottom:22px}
+.sec-head h2{font:700 clamp(28px,4vw,40px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+.sec-head p{margin:0;color:var(--muted)}
+.grid{display:grid;gap:16px}
+@media (min-width:900px){.g-main{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pane h3{font:600 18px/1.3 var(--display);letter-spacing:-.01em;margin:0 0 4px;text-wrap:pretty}
+.pane .dek{font-size:13px;color:var(--muted);margin:0 0 14px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{font:11px var(--sans);fill:var(--muted)}
+svg.chart .gl{stroke:var(--faint);stroke-width:1}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 
-/* figures */
-.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
-.figure{padding:34px 0 30px;border-bottom:1px solid var(--rule)}
-.figure .dek{margin-top:6px;color:var(--muted);font-size:13.5px;max-width:52ch}
-.figure svg{width:100%;height:auto;display:block;margin-top:18px;overflow:visible}
-.figure text{fill:var(--muted);font:400 10.5px var(--mono)}
-.figure .gl{stroke:var(--rule);stroke-width:1}
-.key{display:flex;gap:16px;margin-top:12px;font:400 11.5px var(--mono);color:var(--muted)}
-.key i{display:inline-block;width:9px;height:9px;margin-right:6px}
-table{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}
-th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--rule);font:400 13px var(--mono)}
-th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink)}
-th:first-child,td:first-child{text-align:left;padding-left:0;font-family:var(--sans);font-size:14px}
-td .srv{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--ink);padding:1px 5px;margin-left:8px}
-tr:last-child td{border-bottom:0}
-.cm{display:grid;grid-template-columns:auto 1fr 1fr;margin-top:18px;border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
-.cm>div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 10px;text-align:center}
-.cm .h{font:400 11px var(--mono);color:var(--muted);letter-spacing:.04em;display:flex;align-items:center;justify-content:center;border-color:var(--rule)}
-.cm .rowh{writing-mode:vertical-rl;transform:rotate(180deg)}
-.cm .v{font:400 38px/1 var(--serif);font-feature-settings:"lnum","tnum"}
-.cm .v small{display:block;margin-top:6px;font:400 11px var(--mono);color:var(--muted)}
-.cm .err-cell.has{background:color-mix(in srgb,var(--fraud) 14%,transparent)}
+/* verdict pane */
+.verdict-pane{display:flex;flex-direction:column;gap:16px}
+.winrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.winrow .bar{height:10px;border-radius:99px;background:var(--faint);overflow:hidden}
+.winrow .bar i{display:block;height:100%;border-radius:99px}
+.winrow b{font-variant-numeric:tabular-nums}
+.verdict-pane .take{font:600 20px/1.25 var(--display);letter-spacing:-.01em;margin:0}
+.verdict-pane p{margin:0;font-size:14px;color:var(--muted)}
 
-footer{margin-top:26px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font:400 12px/1.5 var(--mono);color:var(--muted)}
+/* model cards */
+.mcard{display:flex;flex-direction:column;gap:16px}
+.mcard.lead{background:var(--glass-strong)}
+.mhead{display:flex;flex-direction:column;gap:8px}
+.mhead h3{display:flex;align-items:center;gap:9px;margin:0}
+.mhead h3 i{width:12px;height:12px;border-radius:50%;flex:none}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--faint);color:var(--muted);white-space:nowrap}
+.tag.lead{background:var(--ink);color:var(--bg);border-color:transparent}
+.wins-line{font-size:13px;color:var(--muted);margin-top:-8px}
+.mrows{display:grid;gap:7px}
+.mrow{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:13px}
+.mrow .bar{height:6px;border-radius:99px;background:var(--faint);overflow:hidden}
+.mrow .bar i{display:block;height:100%;border-radius:99px;opacity:.55}
+.mrow.won .bar i{opacity:1}
+.mrow.won .name{color:var(--ink);font-weight:600}
+.mrow .name{color:var(--muted)}
+.mrow b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.cm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px;font-size:12px}
+.cm .h{color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 4px}
+.cm .h.r{justify-content:flex-end}
+.cm .c{padding:10px 8px;border-radius:10px;text-align:center;background:var(--faint)}
+.cm .c b{display:block;font:600 20px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.cm .c small{color:var(--muted)}
+.cm .c.bad b{color:var(--fraud)}
+.f1line{font-size:13px;color:var(--muted)}
+.f1line b{color:var(--ink);font-weight:600}
+
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding-top:20px;border-top:1px solid var(--faint)}
 footer a{color:var(--ink)}
 
-@media (max-width:900px){
-  .ledger{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stat:nth-child(3){padding-left:0;border-left:0}
-  .stat{border-bottom:1px solid var(--rule);margin-bottom:0}
-  .ledger{border-bottom:0}
-  .desk{grid-template-columns:minmax(0,1fr)}
-  .slip{padding-right:0}
-  .verdict{padding-left:0;border-left:0;border-top:1px solid var(--rule)}
-  .figures{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:480px){
-  .page{padding:0 16px 40px}
-  .wordmark{font-size:26px}
-  .two{grid-template-columns:minmax(0,1fr);gap:0}
-  .stat{padding-right:12px}
-  .cm .v{font-size:30px}
-}
-@media (prefers-reduced-motion: reduce){ .marker,.vword{transition:none} }
+@media (prefers-reduced-motion:reduce){.marker{transition:none}}
 </style>
 </head>
 <body>
-<div class="page">
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="wrap">
   <header class="mast">
-    <div class="mast-row">
-      <h1 class="wordmark"><span class="blip" aria-hidden="true"></span>Fraud Radar</h1>
-      <div class="meta">
-        <span>Model <b id="modelPill">Random Forest</b></span>
-        <span id="envPill" hidden></span>
-        <button class="textbtn" id="themeBtn" type="button" aria-label="Switch between light and dark theme">Theme</button>
-      </div>
+    <p class="mark">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="21" cy="11" r="3.5" fill="var(--fraud)"/></svg>
+      Fraud Radar
+    </p>
+    <div class="meta">
+      <span>Model <b id="modelPill">Random Forest</b></span>
+      <span id="envPill" hidden></span>
+      <button id="themeBtn" type="button">Theme</button>
     </div>
-    <p class="strap">Credit card fraud detection and risk analysis</p>
   </header>
 
-  <p class="note"><b>About the data.</b> The transactions are generated. Most fraud is made to look different from normal activity, and some of it is deliberately subtle. Scores here are still likely better than real-world fraud detection would give.</p>
-
-  <section class="ledger" id="kpis" aria-label="Headline numbers"></section>
-
-  <section class="desk" aria-label="Risk checker">
-    <div class="slip">
-      <h2>Examine a transaction</h2>
-      <p class="examples">Load an example:
-        <button type="button" data-preset="usual">usual purchase</button><button type="button" data-preset="large">large daytime purchase</button><button type="button" data-preset="burst">suspicious night burst</button>
-      </p>
-
-      <div class="field two">
-        <div><label class="label" for="amount">Amount</label><div class="money"><span>₹</span><input id="amount" type="number" min="1" step="1" inputmode="numeric"></div></div>
-        <div><label class="label" for="avg">Card's usual spending</label><div class="money"><span>₹</span><input id="avg" type="number" min="1" step="1" inputmode="numeric"></div></div>
+  <section class="hero">
+    <div class="intro">
+      <h1 id="headline">5,000 card payments. 250 were fraud.</h1>
+      <p id="lede">Three algorithms learned to tell them apart. The best one runs live here: change a payment and see how risky it looks.</p>
+      <div class="legend-dots" aria-hidden="true">
+        <span><i style="background:var(--normal)"></i>Normal payment</span>
+        <span><i style="background:var(--fraud)"></i>Fraud</span>
+        <span>Behind this page: time of day across, amount up</span>
       </div>
-
-      <div class="field">
-        <div class="label"><label for="hour" style="all:unset">Time of day</label><output class="val" id="hourOut"></output></div>
-        <input id="hour" type="range" min="0" max="23" step="1">
-        <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
-      </div>
-
-      <div class="field two">
-        <div><div class="label" id="cLbl">Transactions in last hour</div>
-          <div class="step" role="group" aria-labelledby="cLbl"><button type="button" id="cMinus" aria-label="One fewer">−</button><output id="cOut">1</output><button type="button" id="cPlus" aria-label="One more">+</button></div></div>
-        <div><div class="label" id="lLbl" style="margin-bottom:6px">New location</div>
-          <div class="seg" id="locSeg" role="group" aria-labelledby="lLbl"><button type="button" data-v="0" aria-pressed="true">No</button><button type="button" data-v="1" aria-pressed="false">Yes</button></div></div>
-      </div>
-
-      <div class="field"><div class="label" id="tLbl" style="margin-bottom:6px">Transaction type</div>
-        <div class="seg" id="typeSeg" role="group" aria-labelledby="tLbl">
-          <button type="button" data-v="online" aria-pressed="true">Online</button>
-          <button type="button" data-v="pos" aria-pressed="false">POS</button>
-          <button type="button" data-v="atm" aria-pressed="false">ATM</button>
-        </div></div>
-      <div class="err" id="err" role="alert"></div>
+      <div class="facts" id="facts"></div>
+      <p class="note">The transactions are generated for this project. Some fraud is made deliberately subtle, but real-world scores would likely be lower.</p>
     </div>
 
-    <div class="verdict" aria-live="polite">
-      <div class="label">Verdict</div>
-      <div class="vword Low" id="badge">Low risk</div>
-      <div class="vprob">fraud probability <b id="probOut">–</b></div>
-      <div class="scale" id="scale" aria-hidden="true">
-        <div class="track"><i class="lo" id="sLo"></i><i class="md" id="sMd"></i><i class="hi" id="sHi"></i><span class="marker" id="marker" style="left:0"></span></div>
-        <span class="tick" style="left:0">0%</span><span class="tick" id="tLow"></span><span class="tick" id="tHigh"></span><span class="tick" style="left:100%;transform:translateX(-100%)">100%</span>
+    <div class="pane checker" aria-label="Risk checker">
+      <h2>Check a payment</h2>
+      <p class="sub">Every change is scored by the model straight away.</p>
+      <div class="presets"><button type="button" data-preset="usual">Usual purchase</button><button type="button" data-preset="large">Large daytime purchase</button><button type="button" data-preset="burst">Night burst, new place</button></div>
+      <div class="cgrid">
+        <div>
+          <div class="field"><label class="lbl" for="amount">Amount</label><div class="money chip"><span>₹</span><input id="amount" type="number" min="1" step="1" inputmode="numeric"></div></div>
+          <div class="field"><label class="lbl" for="avg">Card's usual spending</label><div class="money chip"><span>₹</span><input id="avg" type="number" min="1" step="1" inputmode="numeric"></div></div>
+          <div class="field"><div class="lbl"><label for="hour">Time of day</label><output id="hourOut"></output></div>
+            <input id="hour" type="range" min="0" max="23" step="1">
+            <div class="ticks" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>
+          <div class="row2 field">
+            <div><div class="lbl" id="cLbl">Payments in last hour</div>
+              <div class="step chip" role="group" aria-labelledby="cLbl"><button type="button" id="cMinus" aria-label="One fewer">−</button><output id="cOut" class="num">1</output><button type="button" id="cPlus" aria-label="One more">+</button></div></div>
+            <div><div class="lbl" id="lLbl">New location</div>
+              <div class="seg chip" id="locSeg" role="group" aria-labelledby="lLbl"><button type="button" data-v="0">No</button><button type="button" data-v="1">Yes</button></div></div>
+          </div>
+          <div class="field"><div class="lbl" id="tLbl">Payment type</div>
+            <div class="seg chip" id="typeSeg" role="group" aria-labelledby="tLbl"><button type="button" data-v="online">Online</button><button type="button" data-v="pos">Card machine</button><button type="button" data-v="atm">ATM</button></div></div>
+          <div class="err" id="err" role="alert"></div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="prob" id="probOut">–</div>
+          <div class="prob-cap">chance this is fraud</div>
+          <div class="level Low" id="badge">Low risk</div>
+          <div class="scale" aria-hidden="true">
+            <div class="track"><i class="lo" id="sLo"></i><i class="md" id="sMd"></i><i class="hi" id="sHi"></i></div>
+            <span class="marker" id="marker" style="left:0"></span>
+            <span class="tick" style="left:0;transform:none">0%</span><span class="tick" id="tLow"></span><span class="tick" id="tHigh"></span><span class="tick" style="left:100%;transform:translateX(-100%)">100%</span>
+          </div>
+          <ul class="signals" id="signals"></ul>
+        </div>
       </div>
-      <ul class="signals" id="signals"></ul>
     </div>
   </section>
 
-  <section class="figures" aria-label="What the data shows">
-    <figure class="figure" style="margin:0"><div class="label">Fig. 1</div><h3 id="t1">When fraud happens</h3><p class="dek">Share of each group's transactions, by hour of day.</p><svg id="chHour" viewBox="0 0 480 230" role="img" aria-labelledby="t1"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
-    <figure class="figure" style="margin:0"><div class="label">Fig. 2</div><h3 id="t2">How big the amounts are</h3><p class="dek">Transactions per amount band. The amount axis is a log scale.</p><svg id="chAmount" viewBox="0 0 480 230" role="img" aria-labelledby="t2"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
-    <figure class="figure" style="margin:0"><div class="label">Fig. 3</div><h3 id="t3">What the model weighs</h3><p class="dek">Random Forest feature importance.</p><svg id="chImp" viewBox="0 0 480 270" role="img" aria-labelledby="t3"></svg></figure>
-    <figure class="figure" style="margin:0"><div class="label">Fig. 4</div><h3 id="t4">Where the test transactions landed</h3><p class="dek">1,000 unseen transactions, grouped by predicted risk level.</p><svg id="chRisk" viewBox="0 0 480 230" role="img" aria-labelledby="t4"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
-    <figure class="figure" style="margin:0"><div class="label">Table 1</div><h3 id="t5">Model comparison</h3><p class="dek">Scores on the held-out test set.</p><div style="overflow-x:auto"><table id="metrics"></table></div></figure>
-    <figure class="figure" style="margin:0"><div class="label">Fig. 5</div><h3 id="t6">Confusion matrix</h3><p class="dek" id="cmSub"></p><div class="cm" id="cm"></div></figure>
+  <section class="sec" aria-labelledby="cmpTitle">
+    <div class="sec-head">
+      <h2 id="cmpTitle">Which algorithm should catch the fraud?</h2>
+      <p id="cmpLede">Each model was scored on the same 1,000 payments it had never seen, with seven metrics. The one that wins the most metrics leads.</p>
+    </div>
+    <div class="grid g-main" style="margin-bottom:16px">
+      <figure class="pane" style="margin:0">
+        <h3 id="dotTitle">Score on every metric</h3>
+        <p class="dek">Each dot is one model. Further right is better. The axis starts at <span id="dotMin">0.6</span>, not zero, to show the gaps.</p>
+        <svg class="chart" id="chDots" viewBox="0 0 560 300" role="img" aria-labelledby="dotTitle"></svg>
+        <div class="key" id="modelKey"></div>
+      </figure>
+      <div class="pane verdict-pane" id="verdict"></div>
+    </div>
+    <div class="grid g3" id="cards" style="margin-bottom:16px"></div>
+    <div class="grid g2">
+      <figure class="pane" style="margin:0">
+        <h3 id="rocTitle">How well each model ranks payments</h3>
+        <p class="dek">ROC curve: share of fraud caught against share of normal payments flagged, as the cut-off moves. Closer to the top left is better.</p>
+        <svg class="chart" id="chRoc" viewBox="0 0 480 300" role="img" aria-labelledby="rocTitle"></svg>
+      </figure>
+      <figure class="pane" style="margin:0">
+        <h3 id="rangeTitle">How sure we can be</h3>
+        <p class="dek">The F1 score each model could get on a different draw of the test set, 95% range from resampling. The dot is the actual score.</p>
+        <svg class="chart" id="chRange" viewBox="0 0 480 200" role="img" aria-labelledby="rangeTitle"></svg>
+        <p class="dek" id="rangeNote" style="margin:14px 0 0"></p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="dataTitle">
+    <div class="sec-head">
+      <h2 id="dataTitle">What gives fraud away</h2>
+      <p>The patterns in the 5,000 payments that the models picked up on.</p>
+    </div>
+    <div class="grid g2">
+      <figure class="pane" style="margin:0"><h3 id="t1">When fraud happens</h3><p class="dek">Share of each group's payments, by hour of day.</p><svg class="chart" id="chHour" viewBox="0 0 480 230" role="img" aria-labelledby="t1"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
+      <figure class="pane" style="margin:0"><h3 id="t2">How big the amounts are</h3><p class="dek">Payments per amount band. The amount axis is a log scale.</p><svg class="chart" id="chAmount" viewBox="0 0 480 230" role="img" aria-labelledby="t2"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
+      <figure class="pane" style="margin:0"><h3 id="t3">What the model weighs</h3><p class="dek" id="impDek">Feature importance in the serving model.</p><svg class="chart" id="chImp" viewBox="0 0 480 270" role="img" aria-labelledby="t3"></svg></figure>
+      <figure class="pane" style="margin:0"><h3 id="t4">Where the test payments landed</h3><p class="dek">1,000 unseen payments, grouped by predicted risk level.</p><svg class="chart" id="chRisk" viewBox="0 0 480 230" role="img" aria-labelledby="t4"></svg><div class="key"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--fraud)"></i>Fraud</span></div></figure>
+    </div>
   </section>
 
   <footer>
-    <span>Source: <a href="https://github.com/Mrr-Sandy/-Credit-Card-Fraud-Detection-and-Risk-Analysis-ML" target="_blank" rel="noopener">project repository</a>. Model trained in Python, served in JavaScript.</span>
+    <span>Code and data: <a href="https://github.com/Mrr-Sandy/-Credit-Card-Fraud-Detection-and-Risk-Analysis-ML" target="_blank" rel="noopener">project repository</a>. Trained in Python, served in JavaScript.</span>
     <span id="thresholdNote"></span>
   </footer>
 </div>
@@ -243,6 +319,9 @@ const NS = "http://www.w3.org/2000/svg";
 const fmt = new Intl.NumberFormat("en-IN");
 let CFG = { low: 0.3, high: 0.7, maxAmount: 1000000, model: "Random Forest", env: "" };
 let DATA = null;
+const MODEL_VAR = { "Logistic Regression": "--m-lr", "Decision Tree": "--m-dt", "Random Forest": "--m-rf" };
+const mcol = (n) => `var(${MODEL_VAR[n] || "--muted"})`;
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 /* ---------- theme ---------- */
 function isDark() {
@@ -252,9 +331,58 @@ function isDark() {
 function themeLabel() { $("#themeBtn").textContent = isDark() ? "Light theme" : "Dark theme"; }
 $("#themeBtn").addEventListener("click", () => {
   document.documentElement.dataset.theme = isDark() ? "light" : "dark";
-  themeLabel();
+  themeLabel(); drawField(1);
 });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { themeLabel(); drawField(1); });
 themeLabel();
+
+/* ---------- background: the real transactions ---------- */
+const canvas = $("#field"), ctx = canvas.getContext("2d");
+let POINTS = [];
+function placePoints(pts) {
+  const la = pts.map((p) => Math.log10(p[1]));
+  const lo = Math.min(...la), hi = Math.max(...la);
+  let s = 12345;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  POINTS = pts.map((p, i) => ({ x: (p[0] + 0.1 + rnd() * 0.8) / 24, y: 1 - (la[i] - lo) / (hi - lo || 1), f: p[2] }));
+}
+function drawField(progress) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = innerWidth, h = innerHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const padX = 24, padT = 90, padB = 40;
+  const cn = css("--dot-normal"), cf = css("--dot-fraud");
+  const r = w < 700 ? 1.6 : 2.1;
+  for (const p of POINTS) {
+    if (p.x > progress) continue;
+    const x = padX + p.x * (w - 2 * padX), y = padT + p.y * (h - padT - padB);
+    ctx.beginPath();
+    ctx.fillStyle = p.f ? cf : cn;
+    ctx.arc(x, y, p.f ? r * 1.5 : r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (progress < 1) {
+    const sx = padX + progress * (w - 2 * padX);
+    const g = ctx.createLinearGradient(sx - 120, 0, sx, 0);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, cf);
+    ctx.globalAlpha = 0.18; ctx.fillStyle = g; ctx.fillRect(sx - 120, 0, 120, h); ctx.globalAlpha = 1;
+  }
+}
+function sweep() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drawField(1);
+  const t0 = performance.now(), dur = 1800;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    drawField(k < 1 ? e : 1);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => drawField(1), 100); });
 
 /* ---------- svg helpers ---------- */
 function el(name, attrs = {}, parent, text) {
@@ -284,7 +412,7 @@ function groupedBars(svg, groups, colors, opts = {}) {
   groups.forEach((g, gi) => {
     g.values.forEach((v, si) => {
       const h = (v / max) * ih;
-      const r = el("rect", { x: L + gi * gw + gw * 0.11 + si * bw, y: T + ih - h, width: bw - 0.6, height: Math.max(h, 0), fill: colors[si] }, svg);
+      const r = el("rect", { x: L + gi * gw + gw * 0.11 + si * bw, y: T + ih - h, width: Math.max(bw - 0.8, 1), height: Math.max(h, 0), rx: Math.min(2, bw / 3), fill: colors[si] }, svg);
       el("title", {}, r, `${g.label}: ${opts.names[si]} ${opts.tfmt(v)}`);
     });
     if (gi % opts.labelEvery === 0) el("text", { x: L + gi * gw + gw / 2, y: H - 8, "text-anchor": "middle" }, svg, g.label);
@@ -293,13 +421,13 @@ function groupedBars(svg, groups, colors, opts = {}) {
 
 function hbars(svg, rows) {
   clear(svg);
-  const W = 480, L = 112, R = 46, rowH = 26, T = 2;
+  const W = 480, L = 118, R = 46, rowH = 26, T = 2;
   const max = Math.max(...rows.map((r) => r.value));
   rows.forEach((r, i) => {
     const y = T + i * rowH;
-    el("text", { x: L - 10, y: y + 15, "text-anchor": "end", style: "fill:var(--ink);font-family:var(--sans);font-size:12px" }, svg, r.label);
+    el("text", { x: L - 10, y: y + 15, "text-anchor": "end", style: "fill:var(--ink);font-size:12px" }, svg, r.label);
     const w = (r.value / max) * (W - L - R);
-    const b = el("rect", { x: L, y: y + 4, width: Math.max(w, 1), height: 14, fill: r.value > 0.001 ? "var(--ink)" : "var(--rule)" }, svg);
+    const b = el("rect", { x: L, y: y + 5, width: Math.max(w, 1), height: 12, rx: 6, fill: i < 3 ? "var(--fraud)" : "var(--normal)", "fill-opacity": i < 3 ? 0.9 : 0.55 }, svg);
     el("title", {}, b, `${r.label}: ${(r.value * 100).toFixed(1)}%`);
     el("text", { x: L + w + 7, y: y + 15 }, svg, (r.value * 100).toFixed(1) + "%");
   });
@@ -326,68 +454,159 @@ function stacked(svg, risk) {
     const b = el("rect", { x, y: T + ih - hn - hf, width: bw, height: hf, fill: "var(--fraud)" }, svg);
     el("title", {}, b, `${l}: ${risk[l].fraud} fraud`);
     el("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle", style: "fill:var(--ink)" }, svg, l);
-    el("text", { x: x + bw / 2, y: T + ih - hn - hf - 6, "text-anchor": "middle", style: "fill:var(--ink)" }, svg, totals[i]);
+    el("text", { x: x + bw / 2, y: T + ih - hn - hf - 6, "text-anchor": "middle", style: "fill:var(--ink)" }, svg, `${totals[i]} (${risk[l].fraud} fraud)`);
   });
 }
 
-/* ---------- headline numbers ---------- */
-function renderKpis(d) {
+/* ---------- hero numbers ---------- */
+function renderHero(d) {
+  const ds = d.dataset;
+  $("#headline").textContent = `${fmt.format(ds.rows)} card payments. ${fmt.format(ds.fraud)} were fraud.`;
   const m = d.metrics[CFG.model] || Object.values(d.metrics)[0];
-  const k = [
-    ["Transactions", fmt.format(d.dataset.rows), `${fmt.format(d.dataset.normal)} normal`],
-    ["Fraud rate", (d.dataset.fraud_rate * 100).toFixed(1) + "%", `${fmt.format(d.dataset.fraud)} fraudulent`],
-    ["Recall on test set", (m.Recall * 100).toFixed(1) + "%", "of fraud was caught"],
-    ["Precision on test set", (m.Precision * 100).toFixed(1) + "%", "of alerts were real fraud"],
+  const facts = [
+    [(m.Recall * 100).toFixed(0) + "%", "of test fraud caught"],
+    [(m.Precision * 100).toFixed(0) + "%", "of alerts were real fraud"],
+    [(ds.fraud_rate * 100).toFixed(0) + "%", "of payments are fraud"],
+    [fmt.format(ds.test_rows), "payments held back for testing"],
   ];
-  $("#kpis").innerHTML = k.map(([l, v, n]) => `<div class="stat"><div class="label">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join("");
+  $("#facts").innerHTML = facts.map(([v, l]) => `<div class="fact chip"><b class="num">${v}</b><span>${l}</span></div>`).join("");
 }
 
+/* ---------- algorithm comparison ---------- */
+function renderComparison(c) {
+  const names = Object.keys(c.models), M = c.metrics, n = M.length;
+  const lead = c.leader, L = c.models[lead];
+  const order = [...names].sort((a, b) => c.models[b].wins.length - c.models[a].wins.length || c.models[b].scores.F1 - c.models[a].scores.F1);
+
+  $("#cmpTitle").textContent = `${lead} wins ${L.wins.length} of ${n} metrics.`;
+  $("#modelKey").innerHTML = names.map((k) => `<span><i style="background:${mcol(k)};border-radius:50%"></i>${k}</span>`).join("");
+
+  // dot plot
+  const svg = $("#chDots"); clear(svg);
+  const all = names.flatMap((k) => M.map((m) => c.models[k].scores[m]));
+  const lo = Math.max(0, Math.floor(Math.min(...all) * 10) / 10 - 0.05), hi = 1;
+  $("#dotMin").textContent = lo.toFixed(2).replace(/0$/, "");
+  const W = Math.max(380, Math.min(560, svg.clientWidth || 560)), X0 = 128, X1 = W - 14, T = 8, rowH = 38, H = T + n * rowH + 24;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const sx = (v) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0);
+  const stepD = W < 500 ? 0.1 : 0.05;
+  for (let v = Math.ceil(lo / stepD) * stepD; v <= hi + 1e-9; v += stepD) {
+    el("line", { x1: sx(v), x2: sx(v), y1: T, y2: T + n * rowH, class: "gl" }, svg);
+    el("text", { x: sx(v), y: H - 6, "text-anchor": "middle" }, svg, v.toFixed(2));
+  }
+  M.forEach((m, i) => {
+    const y = T + i * rowH + rowH / 2;
+    el("text", { x: X0 - 12, y: y + 4, "text-anchor": "end", style: "fill:var(--ink);font-size:12.5px" }, svg, m);
+    const vals = names.map((k) => c.models[k].scores[m]);
+    el("line", { x1: sx(Math.min(...vals)), x2: sx(Math.max(...vals)), y1: y, y2: y, stroke: "var(--faint)", "stroke-width": 6, "stroke-linecap": "round" }, svg);
+    names.forEach((k, j) => {
+      const v = c.models[k].scores[m];
+      const same = names.slice(0, j).filter((o) => Math.abs(c.models[o].scores[m] - v) < 0.004).length;
+      const dot = el("circle", { cx: sx(v), cy: y, r: 6.5 - same * 2.2, fill: mcol(k), stroke: "var(--bg)", "stroke-width": 1.5 }, svg);
+      el("title", {}, dot, `${k}, ${m}: ${v.toFixed(3)}`);
+    });
+  });
+
+  // verdict
+  const maxW = n;
+  const overlap = names.filter((k) => k !== lead).some((k) => c.models[k].f1_range[1] >= L.f1_range[0]);
+  const runner = order[1];
+  $("#verdict").innerHTML = `
+    <h3 style="margin:0">Metrics won</h3>
+    <div style="display:grid;gap:10px">${order.map((k) => `
+      <div class="winrow"><span style="min-width:9.5em">${k}</span><span class="bar"><i style="width:${(c.models[k].wins.length / maxW) * 100}%;background:${mcol(k)}"></i></span><b>${c.models[k].wins.length} of ${n}</b></div>`).join("")}
+    </div>
+    <p class="take">Pick: ${lead}.</p>
+    <p>It has the best score on ${L.wins.length === n ? "every metric" : L.wins.join(", ")}. ${runner} comes second${c.models[runner].wins.length ? `, sharing ${c.models[runner].wins.join(", ")}` : ""}.</p>
+    <p>${overlap ? `With only ${DATA.dataset.test_fraud} fraud cases in the test set, the F1 ranges overlap. Treat the lead as a strong hint, not proof.` : `Its F1 range does not overlap with the others, so the lead is unlikely to be luck.`}</p>
+    <p>A tie on a metric counts as a win for every tied model.</p>`;
+
+  // cards
+  $("#cards").innerHTML = order.map((k) => {
+    const s = c.models[k], cm = s.confusion, isLead = k === lead;
+    const tags = [isLead ? '<span class="tag lead">Leader</span>' : "", k === CFG.model ? '<span class="tag">Running live</span>' : ""].join(" ");
+    return `<article class="pane mcard${isLead ? " lead" : ""}">
+      <div class="mhead"><h3><i style="background:${mcol(k)}"></i>${k}</h3>${tags.trim() ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${tags}</div>` : ""}</div>
+      <div class="wins-line">Wins ${s.wins.length} of ${n} metrics${s.wins.length ? ": " + s.wins.join(", ") : ""}</div>
+      <div class="mrows">${M.map((m) => `<div class="mrow${s.wins.includes(m) ? " won" : ""}"><span class="name">${m}${s.wins.includes(m) ? '<span class="sr"> (won)</span>' : ""}</span><span class="bar"><i style="width:${s.scores[m] * 100}%;background:${mcol(k)}"></i></span><b>${s.scores[m].toFixed(3)}</b></div>`).join("")}</div>
+      <div class="cm" role="table" aria-label="${k} confusion matrix">
+        <div class="h"></div><div class="h">Said normal</div><div class="h">Said fraud</div>
+        <div class="h r">Normal</div><div class="c"><b>${fmt.format(cm.tn)}</b><small>correct</small></div><div class="c${cm.fp ? " bad" : ""}"><b>${cm.fp}</b><small>false alarms</small></div>
+        <div class="h r">Fraud</div><div class="c${cm.fn ? " bad" : ""}"><b>${cm.fn}</b><small>missed</small></div><div class="c"><b>${cm.tp}</b><small>caught</small></div>
+      </div>
+      <div class="f1line">F1 <b>${s.scores.F1.toFixed(3)}</b>, likely between ${s.f1_range[0].toFixed(2)} and ${s.f1_range[1].toFixed(2)}</div>
+    </article>`;
+  }).join("");
+
+  // roc
+  const r = $("#chRoc"); clear(r);
+  const RW = 480, RH = 300, RL = 40, RR = 10, RT = 8, RB = 30, iw = RW - RL - RR, ih = RH - RT - RB;
+  const rx = (v) => RL + v * iw, ry = (v) => RT + ih - v * ih;
+  for (let i = 0; i <= 4; i++) {
+    const v = i / 4;
+    el("line", { x1: RL, x2: RW - RR, y1: ry(v), y2: ry(v), class: "gl" }, r);
+    el("text", { x: RL - 6, y: ry(v) + 3, "text-anchor": "end" }, r, Math.round(v * 100) + "%");
+    el("text", { x: rx(v), y: RH - 12, "text-anchor": "middle" }, r, Math.round(v * 100) + "%");
+  }
+  el("line", { x1: rx(0), y1: ry(0), x2: rx(1), y2: ry(1), stroke: "var(--muted)", "stroke-dasharray": "3 4", "stroke-opacity": .6 }, r);
+  el("text", { x: rx(.62), y: ry(.56), transform: `rotate(-${Math.atan(ih / iw) * 180 / Math.PI} ${rx(.62)} ${ry(.56)})` }, r, "random guessing");
+  [...order].reverse().forEach((k) => {
+    const d = "M" + c.models[k].roc.map(([x, y]) => `${rx(x).toFixed(1)},${ry(y).toFixed(1)}`).join("L");
+    el("path", { d, fill: "none", stroke: mcol(k), "stroke-width": k === lead ? 2.6 : 1.8, "stroke-linejoin": "round" }, r);
+  });
+  el("text", { x: RW - RR, y: RH, "text-anchor": "end" }, r, "normal payments flagged");
+  el("text", { x: 0, y: 0, transform: `translate(10 ${RT + ih / 2}) rotate(-90)`, "text-anchor": "middle" }, r, "fraud caught");
+  const aucs = order.map((k) => `${k} ${c.models[k].scores["ROC-AUC"].toFixed(3)}`).join(", ");
+  $("#rocTitle").textContent = `All three rank fraud above normal almost every time. ROC-AUC: ${aucs}.`;
+
+  // F1 ranges
+  const g = $("#chRange"); clear(g);
+  const lows = names.map((k) => c.models[k].f1_range[0]), highs = names.map((k) => c.models[k].f1_range[1]);
+  const glo = Math.floor(Math.min(...lows) * 20) / 20, ghi = Math.min(1, Math.ceil(Math.max(...highs) * 20) / 20);
+  const GW = Math.max(360, Math.min(480, g.clientWidth || 480)), GL = 140, GR = 14, GT = 10, gRow = 44, GH = GT + names.length * gRow + 24;
+  g.setAttribute("viewBox", `0 0 ${GW} ${GH}`);
+  const gx = (v) => GL + ((v - glo) / (ghi - glo)) * (GW - GL - GR);
+  for (let v = glo; v <= ghi + 1e-9; v += 0.05) {
+    el("line", { x1: gx(v), x2: gx(v), y1: GT, y2: GT + names.length * gRow, class: "gl" }, g);
+    el("text", { x: gx(v), y: GH - 6, "text-anchor": "middle" }, g, v.toFixed(2));
+  }
+  order.forEach((k, i) => {
+    const y = GT + i * gRow + gRow / 2, s = c.models[k];
+    el("text", { x: GL - 12, y: y + 4, "text-anchor": "end", style: "fill:var(--ink);font-size:12.5px" }, g, k);
+    el("line", { x1: gx(s.f1_range[0]), x2: gx(s.f1_range[1]), y1: y, y2: y, stroke: mcol(k), "stroke-width": 8, "stroke-linecap": "round", "stroke-opacity": .45 }, g);
+    const dot = el("circle", { cx: gx(s.scores.F1), cy: y, r: 6.5, fill: mcol(k), stroke: "var(--bg)", "stroke-width": 1.5 }, g);
+    el("title", {}, dot, `${k}: F1 ${s.scores.F1.toFixed(3)}, range ${s.f1_range[0]} to ${s.f1_range[1]}`);
+  });
+  $("#rangeTitle").textContent = overlap ? "The ranges overlap, so part of the gap could be luck." : "The ranges do not overlap, so the gap is unlikely to be luck.";
+  $("#rangeNote").textContent = `Based on ${DATA.dataset.test_fraud} fraud cases in ${fmt.format(DATA.dataset.test_rows)} test payments. More fraud examples would narrow these ranges.`;
+}
+
+/* ---------- data charts ---------- */
 function renderCharts(d) {
-  // Fig 1: hour
   const share = (arr) => { const t = arr.reduce((a, b) => a + b, 0) || 1; return arr.map((v) => (v / t) * 100); };
   const hn = share(d.hour.normal), hf = share(d.hour.fraud);
   const night = (arr) => { const t = arr.reduce((x, y) => x + y, 0) || 1; return Math.round(([23, 0, 1, 2, 3, 4].reduce((x, h) => x + arr[h], 0) / t) * 100); };
-  $("#t1").textContent = `${night(d.hour.fraud)}% of fraud happens between 11 PM and 5 AM. For normal transactions it is ${night(d.hour.normal)}%.`;
+  $("#t1").textContent = `${night(d.hour.fraud)}% of fraud happens between 11 PM and 5 AM. For normal payments it is ${night(d.hour.normal)}%.`;
   groupedBars($("#chHour"), hn.map((v, i) => ({ label: String(i), values: [v, hf[i]] })), ["var(--normal)", "var(--fraud)"],
     { yfmt: (v) => Math.round(v) + "%", tfmt: (v) => v.toFixed(1) + "% of group", names: ["Normal", "Fraud"], labelEvery: 3 });
 
-  // Fig 2: amount
-  const e = d.amount.edges;
-  const nMax = d.amount.normal_max, fMin = d.amount.fraud_min;
+  const e = d.amount.edges, nMax = d.amount.normal_max, fMin = d.amount.fraud_min;
   $("#t2").textContent = fMin > nMax
-    ? `No normal transaction went above ${rupeeK(nMax)}. No fraud was below ${rupeeK(fMin)}.`
-    : `The typical fraud is ${rupeeK(d.amount.fraud_median)}. The typical normal transaction is ${rupeeK(d.amount.normal_median)}.`;
+    ? `No normal payment went above ${rupeeK(nMax)}. No fraud was below ${rupeeK(fMin)}.`
+    : `The typical fraud is ${rupeeK(d.amount.fraud_median)}. The typical normal payment is ${rupeeK(d.amount.normal_median)}.`;
   groupedBars($("#chAmount"), d.amount.normal.map((v, i) => ({ label: rupee(e[i]), values: [v, d.amount.fraud[i]] })), ["var(--normal)", "var(--fraud)"],
-    { names: ["Normal", "Fraud"], labelEvery: 4, tfmt: (v) => v + " transactions" });
+    { names: ["Normal", "Fraud"], labelEvery: 4, tfmt: (v) => v + " payments" });
 
-  // Fig 3: importance
-  const nice = { amount: "Amount", is_night: "Late night", txn_count_1h: "Txns in 1 hour", amount_ratio: "Amount vs usual", avg_spending: "Usual spending", hour: "Hour", new_location: "New location", type_online: "Type: online", type_pos: "Type: POS", type_atm: "Type: ATM" };
+  const nice = { amount: "Amount", is_night: "Late night", txn_count_1h: "Payments in 1 hour", amount_ratio: "Amount vs usual", avg_spending: "Usual spending", hour: "Hour", new_location: "New location", type_online: "Type: online", type_pos: "Type: card machine", type_atm: "Type: ATM" };
   const imp = d.importance.map((x) => ({ label: nice[x.feature] || x.feature, value: x.value }));
   const top = imp.slice(0, 3), share3 = top.reduce((a, b) => a + b.value, 0);
   $("#t3").textContent = `${top[0].label}, ${top[1].label.toLowerCase()} and ${top[2].label.toLowerCase()} carry ${Math.round(share3 * 100)}% of the weight.`;
+  $("#impDek").textContent = `Feature importance in the ${CFG.model} model running live.`;
   hbars($("#chImp"), imp);
 
-  // Fig 4: risk levels
   const r = d.risk, totalFraud = r.Low.fraud + r.Medium.fraud + r.High.fraud;
   $("#t4").textContent = `${r.High.fraud} of ${totalFraud} frauds were rated High, ${r.Medium.fraud} Medium and ${r.Low.fraud} Low.`;
   stacked($("#chRisk"), r);
-
-  // Table 1
-  const cols = ["Precision", "Recall", "F1", "ROC-AUC", "PR-AUC"];
-  const rows = Object.entries(d.metrics);
-  const same = rows.every(([, v]) => cols.every((c) => v[c] === rows[0][1][c]));
-  const best = rows.reduce((a, b) => (b[1].F1 > a[1].F1 ? b : a));
-  $("#t5").textContent = same ? `All ${rows.length} models score ${rows[0][1].F1.toFixed(3)}. This test cannot tell them apart.` : `${best[0]} scores highest, with an F1 of ${best[1].F1.toFixed(3)}.`;
-  $("#metrics").innerHTML = `<tr><th>Model</th>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>` +
-    rows.map(([n, v]) => `<tr><td>${n}${n === CFG.model ? '<span class="srv">serving</span>' : ""}</td>${cols.map((c) => `<td>${v[c].toFixed(3)}</td>`).join("")}</tr>`).join("");
-
-  // Fig 5: confusion matrix
-  const c = d.confusion;
-  $("#t6").textContent = `${c.tp} frauds caught, ${c.fn} missed and ${c.fp} false alarms.`;
-  $("#cmSub").textContent = `${CFG.model} on ${fmt.format(d.dataset.test_rows)} test transactions.`;
-  $("#cm").innerHTML = `<div class="h"></div><div class="h">Predicted normal</div><div class="h">Predicted fraud</div>
-    <div class="h rowh">Actual normal</div><div class="v">${fmt.format(c.tn)}<small>correct</small></div><div class="v err-cell ${c.fp ? "has" : ""}">${c.fp}<small>false alarms</small></div>
-    <div class="h rowh">Actual fraud</div><div class="v err-cell ${c.fn ? "has" : ""}">${c.fn}<small>missed</small></div><div class="v">${c.tp}<small>caught</small></div>`;
 }
 
 /* ---------- risk scale ---------- */
@@ -399,7 +618,7 @@ function drawScale() {
   const a = $("#tLow"), b = $("#tHigh");
   a.style.left = pc(CFG.low) + "%"; a.textContent = pc(CFG.low) + "%";
   b.style.left = pc(CFG.high) + "%"; b.textContent = pc(CFG.high) + "%";
-  $("#thresholdNote").textContent = `Low below ${pc(CFG.low)}%. High from ${pc(CFG.high)}%.`;
+  $("#thresholdNote").textContent = `Low risk below ${pc(CFG.low)}%. High risk from ${pc(CFG.high)}%.`;
 }
 
 /* ---------- checker ---------- */
@@ -408,9 +627,9 @@ const PRESETS = {
   large: { amount: 9000, avg: 800, hour: 15, count: 1, loc: 0, type: "online" },
   burst: { amount: 35000, avg: 600, hour: 2, count: 6, loc: 1, type: "online" },
 };
-const state = { amount: 450, avg: 700, hour: 14, count: 1, loc: 0, type: "pos" };
+const state = { ...PRESETS.usual };
 
-function hourLabel(h) { return hourName(h) + (h >= 23 || h <= 4 ? " · late night" : ""); }
+function hourLabel(h) { return hourName(h) + (h >= 23 || h <= 4 ? ", late night" : ""); }
 function syncForm() {
   $("#amount").value = state.amount; $("#avg").value = state.avg;
   $("#hour").value = state.hour; $("#hourOut").textContent = hourLabel(state.hour);
@@ -428,18 +647,18 @@ async function predict() {
     const res = await fetch("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await res.json();
     if (mine !== seq) return;
-    if (!res.ok) { $("#err").textContent = (out.details || [out.error]).join(". "); return; }
+    if (!res.ok) { $("#err").textContent = "Check the inputs: " + (out.details || [out.error]).join(". ") + "."; return; }
     $("#err").textContent = "";
     showResult(out);
   } catch (e) {
-    if (mine === seq) $("#err").textContent = "Could not reach the prediction service. Please try again.";
+    if (mine === seq) $("#err").textContent = "The prediction service did not answer. Change a value to try again.";
   }
 }
 const TONE = { ok: "Normal: ", warn: "Watch: ", bad: "Alert: " };
 function showResult(r) {
   $("#marker").style.left = r.fraud_probability * 100 + "%";
-  const b = $("#badge"); b.className = "vword " + r.risk_level; b.textContent = r.risk_level + " risk";
-  $("#probOut").textContent = (r.fraud_probability * 100).toFixed(1) + "%";
+  const b = $("#badge"); b.className = "level " + r.risk_level; b.textContent = r.risk_level + " risk";
+  $("#probOut").innerHTML = `${(r.fraud_probability * 100).toFixed(1)}<small>%</small>`;
   $("#signals").innerHTML = r.signals.map((s) => `<li class="${s.tone}"><span class="mk" aria-hidden="true"></span><span><span class="sr">${TONE[s.tone]}</span>${s.text}</span></li>`).join("");
 }
 
@@ -462,8 +681,12 @@ function bindForm() {
   drawScale(); syncForm(); bindForm(); predict();
   try {
     DATA = await (await fetch("/data.json")).json();
-    renderKpis(DATA); renderCharts(DATA);
-  } catch (e) { $("#kpis").innerHTML = '<p style="grid-column:1/-1;padding:16px 0">Could not load the dashboard data.</p>'; }
+    if (DATA.points) { placePoints(DATA.points); sweep(); }
+    renderHero(DATA); renderCharts(DATA);
+    if (DATA.comparison) renderComparison(DATA.comparison);
+  } catch (e) {
+    $("#facts").innerHTML = '<p style="grid-column:1/-1">The dashboard data did not load. Refresh the page to try again.</p>';
+  }
 })();
 </script>
 </body>
